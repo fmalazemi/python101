@@ -1,0 +1,1538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CS126 – Advanced Functions</title>
+<style>
+/* ===================== THEME ===================== */
+:root {
+  --bg: #f4f6f8;
+  --slide-bg: #fbfbfc;
+  --text: #1f2933;
+  --muted: #5b6875;
+  --navy: #1b365d;
+  --teal: #0f7c74;
+  --teal-soft: #e3f2f0;
+  --line: #d5dbe1;
+  --code-bg: #f1f3f5;
+  --code-text: #1f2933;
+  --out-bg: #ffffff;
+  --bad: #b42318;
+  --bad-soft: #fdecea;
+  --good: #1a7f37;
+  --good-soft: #e8f5ec;
+  --amber: #a15c00;
+  --tok-kw: #7a2bb5;
+  --tok-str: #a5481a;
+  --tok-num: #0b6bcb;
+  --tok-fn: #0f7c74;
+  --tok-com: #6b7785;
+  --bar-bg: #ffffff;
+}
+html.dark {
+  --bg: #0b1120;
+  --slide-bg: #111827;
+  --text: #e8edf3;
+  --muted: #a3afbd;
+  --navy: #9cc4ff;
+  --teal: #34d1bf;
+  --teal-soft: #12302e;
+  --line: #334155;
+  --code-bg: #0b1220;
+  --code-text: #e8edf3;
+  --out-bg: #0f172a;
+  --bad: #ff8a80;
+  --bad-soft: #3a1717;
+  --good: #7ee2a0;
+  --good-soft: #13301f;
+  --amber: #ffc46b;
+  --tok-kw: #d7a8ff;
+  --tok-str: #ffb38a;
+  --tok-num: #8fc8ff;
+  --tok-fn: #5fe3d2;
+  --tok-com: #8b98a8;
+  --bar-bg: #0f172a;
+}
+
+* { box-sizing: border-box; }
+html, body {
+  margin: 0; padding: 0; height: 100%;
+  background: var(--bg); color: var(--text);
+  font-family: "Segoe UI", Arial, Helvetica, sans-serif;
+  overflow: hidden;
+}
+
+/* ===================== STAGE ===================== */
+.viewport {
+  position: fixed; left: 0; right: 0; top: 0; bottom: 56px;
+  overflow: hidden;
+}
+.stage {
+  position: absolute; left: 50%; top: 50%;
+  width: 1280px; height: 720px;
+  transform-origin: center center;
+}
+.slide {
+  position: absolute; inset: 0;
+  display: none; flex-direction: column;
+  background: var(--slide-bg);
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+.slide.active { display: flex; }
+
+.s-head {
+  height: 44px; flex: none;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 40px;
+  border-bottom: 2px solid var(--teal);
+  font-size: 16px; color: var(--muted);
+}
+.s-head .course { color: var(--navy); font-weight: 600; }
+.s-body {
+  flex: 1; min-height: 0;
+  padding: 22px 56px 10px;
+  display: flex; flex-direction: column;
+  font-size: 24px; line-height: 1.4;
+}
+.s-foot {
+  height: 32px; flex: none;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 40px; font-size: 15px; color: var(--muted);
+  border-top: 1px solid var(--line);
+}
+
+h1 { color: var(--navy); font-size: 56px; margin: 0 0 12px; line-height: 1.15; }
+h2 { color: var(--navy); font-size: 36px; margin: 0 0 16px; line-height: 1.2; }
+h3 { color: var(--teal); font-size: 24px; margin: 0 0 8px; }
+p { margin: 0 0 12px; }
+ul, ol { margin: 0 0 12px; padding-left: 30px; }
+li { margin-bottom: 6px; }
+.small { font-size: 20px; }
+.muted { color: var(--muted); }
+.teal { color: var(--teal); font-weight: 600; }
+.navy { color: var(--navy); font-weight: 600; }
+.mono, code.inl {
+  font-family: Consolas, Monaco, "Courier New", monospace;
+  background: var(--code-bg); padding: 1px 6px; border-radius: 4px;
+  font-size: 0.92em;
+}
+
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 36px; flex: 1; min-height: 0; }
+.cols.w60 { grid-template-columns: 1.25fr 1fr; }
+.cols.w40 { grid-template-columns: 1fr 1.25fr; }
+.cols.w70 { grid-template-columns: 1.6fr 1fr; }
+.tight pre { font-size: 18px; line-height: 1.38; margin-bottom: 8px; }
+.tight p { margin-bottom: 6px; }
+.cols3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 24px; }
+.col { min-width: 0; }
+
+/* ===================== CODE ===================== */
+pre {
+  margin: 0 0 12px;
+  font-family: Consolas, Monaco, "Courier New", monospace;
+  font-size: 20px; line-height: 1.45;
+  white-space: pre; overflow: hidden;
+  border-radius: 6px;
+}
+pre.code {
+  background: var(--code-bg); color: var(--code-text);
+  border: 1px solid var(--line); border-left: 5px solid var(--teal);
+  padding: 10px 16px;
+}
+pre.code.bad  { border-left-color: var(--bad); }
+pre.code.good { border-left-color: var(--good); }
+pre.out {
+  background: var(--out-bg); color: var(--text);
+  border: 1px dashed var(--line); border-left: 5px solid var(--navy);
+  padding: 8px 16px;
+}
+.lbl {
+  font-size: 14px; font-weight: 700; letter-spacing: .06em;
+  text-transform: uppercase; color: var(--muted); margin: 0 0 4px;
+}
+.tk-kw { color: var(--tok-kw); font-weight: 600; }
+.tk-str { color: var(--tok-str); }
+.tk-num { color: var(--tok-num); }
+.tk-fn { color: var(--tok-fn); }
+.tk-com { color: var(--tok-com); font-style: italic; }
+
+/* ===================== BOXES ===================== */
+.note {
+  border-left: 5px solid var(--teal); background: var(--teal-soft);
+  padding: 10px 16px; border-radius: 4px; margin: 0 0 12px; font-size: 21px;
+}
+.warn {
+  border-left: 5px solid var(--amber); padding: 10px 16px; margin: 0 0 12px;
+  font-size: 21px; background: transparent; border-top: 1px solid var(--line);
+  border-right: 1px solid var(--line); border-bottom: 1px solid var(--line);
+  border-radius: 4px;
+}
+.tag-bad, .tag-good {
+  display: inline-block; font-weight: 700; font-size: 17px;
+  padding: 2px 10px; border-radius: 4px; margin-bottom: 4px;
+}
+.tag-bad { color: var(--bad); background: var(--bad-soft); }
+.tag-good { color: var(--good); background: var(--good-soft); }
+.why { font-size: 19px; margin: 0 0 10px; }
+
+table.t {
+  border-collapse: collapse; font-size: 20px; width: 100%;
+}
+table.t th, table.t td {
+  border: 1px solid var(--line); padding: 6px 12px; text-align: left;
+}
+table.t th { background: var(--teal-soft); color: var(--navy); }
+table.t td.c, table.t th.c { text-align: center; }
+table.t code { font-family: Consolas, Monaco, monospace; }
+
+/* ===================== Q & A ===================== */
+.qa { margin: 0 0 10px; }
+.reveal {
+  font: inherit; font-size: 16px; font-weight: 600;
+  color: var(--teal); background: transparent;
+  border: 1.5px solid var(--teal); border-radius: 4px;
+  padding: 3px 12px; cursor: pointer; margin: 0 0 6px;
+}
+.reveal:hover { background: var(--teal-soft); }
+.answer { visibility: hidden; }
+.answer.shown { visibility: visible; }
+.q { font-weight: 600; color: var(--navy); margin-bottom: 6px; }
+
+/* ===================== TITLE / SECTION ===================== */
+.title-body { justify-content: center; padding-left: 90px; }
+.title-body .sub { font-size: 30px; color: var(--teal); margin-bottom: 36px; }
+.title-body .meta { font-size: 24px; color: var(--muted); line-height: 1.6; }
+.title-rule { width: 120px; height: 5px; background: var(--teal); margin: 0 0 28px; }
+.section-body { justify-content: center; align-items: center; text-align: center; }
+
+/* ===================== DIAGRAMS ===================== */
+.anat {
+  font-family: Consolas, Monaco, monospace; font-size: 40px;
+  background: var(--code-bg); border: 1px solid var(--line);
+  border-left: 5px solid var(--teal); border-radius: 6px;
+  padding: 18px 28px; margin: 0 0 16px; line-height: 1.6;
+}
+.anat .a1 { color: var(--tok-kw); font-weight: 700; }
+.anat .a2 { color: var(--tok-num); font-weight: 700; }
+.anat .a3 { color: var(--tok-str); font-weight: 700; }
+.anat .a4 { color: var(--bad); font-weight: 700; }
+.anat .a5 { color: var(--tok-fn); font-weight: 700; }
+.anat .ind { background: var(--teal-soft); outline: 1px dashed var(--teal); }
+.legend { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 36px; font-size: 21px; }
+.legend b { font-family: Consolas, Monaco, monospace; }
+
+.boxes { display: flex; gap: 8px; margin: 6px 0 10px; flex-wrap: wrap; }
+.box {
+  min-width: 64px; text-align: center;
+  font-family: Consolas, Monaco, monospace; font-size: 22px;
+}
+.box .v {
+  border: 2px solid var(--navy); border-radius: 4px; padding: 6px 10px;
+  background: var(--slide-bg);
+}
+.box .i { font-size: 16px; color: var(--muted); margin-top: 3px; }
+.box.off .v { border-style: dashed; border-color: var(--line); color: var(--muted); text-decoration: line-through; }
+.box.hi .v { background: var(--teal-soft); border-color: var(--teal); }
+
+svg text { font-family: "Segoe UI", Arial, sans-serif; }
+.sv-box { fill: var(--slide-bg); stroke: var(--navy); stroke-width: 2; }
+.sv-dec { fill: var(--teal-soft); stroke: var(--teal); stroke-width: 2; }
+.sv-t { fill: var(--text); font-size: 19px; }
+.sv-m { fill: var(--muted); font-size: 16px; font-weight: 600; }
+.sv-line { stroke: var(--muted); stroke-width: 2; fill: none; }
+.sv-arrow { fill: var(--muted); }
+
+.ex-num {
+  display: inline-block; min-width: 38px; font-weight: 700; color: var(--teal);
+}
+.level {
+  display: inline-block; font-size: 16px; font-weight: 700; letter-spacing: .05em;
+  text-transform: uppercase; color: var(--teal); border: 1.5px solid var(--teal);
+  border-radius: 4px; padding: 1px 10px; margin-left: 12px; vertical-align: middle;
+}
+.ex { margin-bottom: 10px; }
+.ex p { margin: 0 0 6px; }
+
+/* ===================== CONTROLS ===================== */
+.controls {
+  position: fixed; left: 0; right: 0; bottom: 0; height: 56px;
+  background: var(--bar-bg); border-top: 1px solid var(--line);
+  display: flex; align-items: center; gap: 10px; padding: 0 16px;
+  font-size: 15px;
+}
+.controls button {
+  font: inherit; font-size: 15px; color: var(--navy);
+  background: transparent; border: 1px solid var(--line); border-radius: 4px;
+  padding: 6px 14px; cursor: pointer;
+}
+.controls button:hover { border-color: var(--teal); color: var(--teal); }
+.controls .counter { color: var(--muted); min-width: 64px; text-align: center; }
+.progress {
+  flex: 1; height: 6px; background: var(--line); border-radius: 3px; overflow: hidden;
+}
+.progress div { height: 100%; width: 0; background: var(--teal); }
+.spacer { width: 8px; }
+
+/* ===================== PRINT ===================== */
+@media print {
+  @page {
+    size: landscape;
+    margin: 0;
+  }
+  :root, html.dark {
+    --bg: #ffffff; --slide-bg: #ffffff; --text: #1f2933; --muted: #5b6875;
+    --navy: #1b365d; --teal: #0f7c74; --teal-soft: #e3f2f0; --line: #d5dbe1;
+    --code-bg: #f1f3f5; --code-text: #1f2933; --out-bg: #ffffff;
+    --bad: #b42318; --bad-soft: #fdecea; --good: #1a7f37; --good-soft: #e8f5ec;
+    --amber: #a15c00; --tok-kw: #7a2bb5; --tok-str: #a5481a; --tok-num: #0b6bcb;
+    --tok-fn: #0f7c74; --tok-com: #6b7785;
+  }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  html, body { height: auto; overflow: visible; background: #fff; }
+  .controls, .reveal { display: none !important; }
+  .answer { visibility: visible !important; }
+  .viewport { position: static; overflow: visible; }
+  .stage { position: static; transform: none !important; width: auto; height: auto; }
+  .slide {
+    display: flex !important; position: relative; inset: auto;
+    width: 1280px; height: 720px; zoom: 0.82;
+    margin: 0 auto; border: none; transform: translateY(120px);
+    break-inside: avoid; page-break-inside: avoid;
+    break-after: page; page-break-after: always;
+  }
+  .slide:last-child { break-after: auto; page-break-after: auto; }
+}
+</style>
+</head>
+<body>
+
+<div class="viewport" id="viewport">
+<div class="stage" id="stage">
+
+<!-- ============ 1. TITLE ============ -->
+<section class="slide">
+  <div class="s-body title-body">
+    <div class="muted" style="font-size:22px;margin-bottom:10px">CS126 – Introduction to Python</div>
+    <h1>Advanced Functions</h1>
+    <div class="sub">Using if statements and loops inside functions</div>
+    <div class="title-rule"></div>
+    <div class="meta">Dr. Fawaz Alazemi</div>
+  </div>
+</section>
+
+<!-- ============ 2. OBJECTIVES ============ -->
+<section class="slide">
+  <h2>Learning Objectives</h2>
+  <p>By the end of this lecture, you will be able to:</p>
+  <ol>
+    <li>Write functions that make <b>decisions</b> with <code class="inl">if</code> / <code class="inl">elif</code> / <code class="inl">else</code>.</li>
+    <li>Write functions that use <b>loops</b> to process a list or a string.</li>
+    <li>Use common patterns inside functions: <b>total</b>, <b>count</b>, <b>filter</b>, <b>search</b>, and <b>validate</b>.</li>
+    <li>Use <code class="inl">return</code> <b>inside a loop</b> to stop early.</li>
+    <li>Build programs from <b>several small functions</b> that call each other.</li>
+    <li>Trace these functions step by step, and avoid common mistakes with <code class="inl">return</code> and indentation.</li>
+  </ol>
+</section>
+
+<!-- ============ 3. RECAP ============ -->
+<section class="slide">
+  <h2>Quick Review: Functions So Far</h2>
+  <div class="cols">
+    <div class="col">
+      <pre class="code"><code>def rectangle_area(width, height):
+    return width * height
+
+def show_total(total):
+    print("Total:", total, "KD")
+
+def split_time(minutes):
+    return minutes // 60, minutes % 60
+
+a = rectangle_area(4, 3)
+show_total(a)
+h, m = split_time(135)
+print(h, m)</code></pre>
+      <pre class="out">Total: 12 KD
+2 15</pre>
+    </div>
+    <div class="col">
+      <ul class="small">
+        <li><code class="inl">def name(parameters):</code> defines a function; a <b>call</b> runs it.</li>
+        <li><code class="inl">return</code> sends a value back and <b>ends</b> the function.</li>
+        <li>A <b>void</b> function returns nothing (<code class="inl">None</code>).</li>
+        <li><code class="inl">return a, b</code> returns a <b>tuple</b> that can be unpacked.</li>
+      </ul>
+      <div class="note small">So far, the bodies were short calculations. Today the body can contain <b>anything</b> you have learned: <code class="inl">if</code> statements, <code class="inl">for</code> and <code class="inl">while</code> loops, lists, and strings.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 4. MOTIVATION ============ -->
+<section class="slide">
+  <h2>Why Put Loops and Decisions in Functions?</h2>
+  <div class="cols">
+    <div class="col">
+      <div class="lbl">Code</div>
+      <pre class="code"><code>def count_passed(marks):
+    count = 0
+    for m in marks:
+        if m &gt;= 60:
+            count = count + 1
+    return count
+
+cs126 = [72, 45, 88, 59, 91]
+math101 = [60, 33, 77]
+print(count_passed(cs126))
+print(count_passed(math101))</code></pre>
+      <div class="lbl">Output</div>
+      <pre class="out">3
+2</pre>
+    </div>
+    <div class="col">
+      <ul class="small">
+        <li>The loop and the <code class="inl">if</code> are written <b>once</b>, inside the function.</li>
+        <li>We can use them for <b>any</b> list of marks, as many times as we want.</li>
+        <li>The main program reads like English: <code class="inl">count_passed(cs126)</code>.</li>
+      </ul>
+      <div class="note small">The function hides the <b>details</b> (how to count) behind a <b>name</b> (what it does). This is the real power of functions.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 5. IF INSIDE A FUNCTION ============ -->
+<section class="slide">
+  <h2>Decisions Inside a Function</h2>
+  <div class="cols">
+    <div class="col">
+      <div class="lbl">Code — cinema ticket price by age</div>
+      <pre class="code"><code>def ticket_price(age):
+    if age &lt; 5:
+        return 0          # free
+    elif age &lt; 18:
+        return 2.5        # child
+    elif age &gt;= 60:
+        return 2.0        # senior
+    else:
+        return 4.0        # adult
+
+print(ticket_price(3), ticket_price(12))
+print(ticket_price(30), ticket_price(65))</code></pre>
+    </div>
+    <div class="col">
+      <div class="lbl">Output</div>
+      <pre class="out">0 2.5
+4.0 2.0</pre>
+      <ul class="small">
+        <li>Each branch has its own <code class="inl">return</code>.</li>
+        <li>Python checks the conditions <b>from top to bottom</b>; the <b>first</b> true one returns, and the function ends.</li>
+        <li>For age 12: <code class="inl">12 &lt; 5</code> is False, <code class="inl">12 &lt; 18</code> is True → returns 2.5.</li>
+      </ul>
+      <div class="warn small">Make sure <b>every</b> path returns a value. The <code class="inl">else</code> here guarantees that. Without it, some ages would get <code class="inl">None</code>.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 6. BOOL FUNCTIONS ============ -->
+<section class="slide">
+  <h2>Functions That Answer Yes or No</h2>
+  <div class="cols w60">
+    <div class="col">
+      <div class="lbl">Code</div>
+      <pre class="code"><code>def is_valid_mark(mark):
+    return 0 &lt;= mark &lt;= 100
+
+def is_weekend(day):
+    return day in ("Friday", "Saturday")
+
+print(is_valid_mark(85), is_valid_mark(120))
+print(is_weekend("Friday"), is_weekend("Monday"))
+
+if is_valid_mark(85):
+    print("Mark saved")</code></pre>
+      <div class="lbl">Output</div>
+      <pre class="out">True False
+True False
+Mark saved</pre>
+    </div>
+    <div class="col">
+      <ul class="small">
+        <li>A function can return <code class="inl">True</code> or <code class="inl">False</code>. Such functions often start with <code class="inl">is_</code> or <code class="inl">has_</code>.</li>
+        <li>A comparison is already True or False, so we can <b>return it directly</b> — no <code class="inl">if</code> needed.</li>
+        <li>The call can be used directly as an <code class="inl">if</code> condition: <code class="inl">if is_valid_mark(85):</code></li>
+      </ul>
+      <div class="note small">Longer, but also correct:<br><code class="inl">if 0 &lt;= mark &lt;= 100: return True</code><br><code class="inl">else: return False</code></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 7. QUESTIONS IF ============ -->
+<section class="slide">
+  <h2>What Will This Code Print?</h2>
+  <div class="cols tight">
+    <div class="col">
+      <h3>Question 1</h3>
+      <pre class="code" data-skip><code>def describe(temp):
+    if temp &gt;= 45:
+        return "Very hot"
+    elif temp &gt;= 30:
+        return "Hot"
+    return "Pleasant"
+
+print(describe(48))
+print(describe(30))
+print(describe(22))</code></pre>
+      <button class="reveal">Show Answer</button>
+      <div class="answer"><pre class="out">Very hot
+Hot
+Pleasant</pre><p class="small">The last <code class="inl">return</code> runs only if neither condition was True — it acts like an <code class="inl">else</code>.</p></div>
+    </div>
+    <div class="col">
+      <h3>Question 2</h3>
+      <pre class="code" data-skip><code>def check(n):
+    if n &gt; 10:
+        return "big"
+    elif n &gt; 5:
+        return "medium"
+
+print(check(20))
+print(check(3))</code></pre>
+      <button class="reveal">Show Answer</button>
+      <div class="answer"><pre class="out">big
+None</pre><p class="small">For 3, no branch returns, so the function ends without a value: <code class="inl">None</code>.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 8. LOOP: TOTAL ============ -->
+<section class="slide">
+  <h2>Loops Inside a Function: The Total Pattern</h2>
+  <div class="cols">
+    <div class="col">
+      <div class="lbl">Code</div>
+      <pre class="code"><code>def list_total(prices):
+    total = 0
+    for p in prices:
+        total = total + p
+    return total      # after the loop
+
+basket = [1.5, 0.75, 3.25]
+print(list_total(basket))
+print(list_total([]))</code></pre>
+      <div class="lbl">Output</div>
+      <pre class="out">5.5
+0</pre>
+    </div>
+    <div class="col">
+      <table class="t" style="font-size:18px">
+        <tr><th>Round</th><th>p</th><th>total</th></tr>
+        <tr><td>start</td><td>—</td><td>0</td></tr>
+        <tr><td>1</td><td>1.5</td><td>1.5</td></tr>
+        <tr><td>2</td><td>0.75</td><td>2.25</td></tr>
+        <tr><td>3</td><td>3.25</td><td>5.5</td></tr>
+        <tr><td colspan="2">after loop</td><td><b>return 5.5</b></td></tr>
+      </table>
+      <ul class="small" style="margin-top:10px">
+        <li>The <code class="inl">return</code> is at the <b>same indentation as <code class="inl">for</code></b>, so it runs once, after the loop ends.</li>
+        <li>An empty list gives 0: the loop never runs.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 9. FILTER ============ -->
+<section class="slide">
+  <h2>Building and Returning a New List</h2>
+  <div class="cols">
+    <div class="col">
+      <div class="lbl">Code</div>
+      <pre class="code"><code>def hot_days(temps, limit):
+    result = []
+    for t in temps:
+        if t &gt; limit:
+            result.append(t)
+    return result
+
+week = [44, 51, 47, 53, 50]
+print(hot_days(week, 50))
+print(hot_days(week, 45))
+print(len(hot_days(week, 60)))</code></pre>
+      <div class="lbl">Output</div>
+      <pre class="out">[51, 53]
+[51, 47, 53, 50]
+0</pre>
+    </div>
+    <div class="col">
+      <ul class="small">
+        <li>Start with an <b>empty list</b>, add the items you want with <code class="inl">append</code>, and <b>return the list</b> at the end.</li>
+        <li>This is called <b>filtering</b>: keeping only the items that pass a test.</li>
+        <li>The second parameter (<code class="inl">limit</code>) makes the function flexible.</li>
+        <li>The original list <code class="inl">week</code> is <b>not changed</b>.</li>
+      </ul>
+      <div class="note small">The same result with a list comprehension:<br><code class="inl">return [t for t in temps if t &gt; limit]</code></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 10. STRINGS ============ -->
+<section class="slide">
+  <h2>Loops Over Strings Inside a Function</h2>
+  <div class="cols">
+    <div class="col">
+      <div class="lbl">Code</div>
+      <pre class="code"><code>def count_vowels(text):
+    count = 0
+    for ch in text.lower():
+        if ch in "aeiou":
+            count = count + 1
+    return count
+
+print(count_vowels("Kuwait"))
+print(count_vowels("AIRPORT"))
+print(count_vowels("gym"))</code></pre>
+      <div class="lbl">Output</div>
+      <pre class="out">3
+3
+0</pre>
+    </div>
+    <div class="col">
+      <ul class="small">
+        <li><code class="inl">text.lower()</code> makes capital letters small first, so <code class="inl">"A"</code> is counted too.</li>
+        <li><code class="inl">ch in "aeiou"</code> checks whether the character is a vowel.</li>
+        <li>The count is returned <b>after</b> the loop.</li>
+      </ul>
+      <div class="lbl">Trace for "Kuwait"</div>
+      <table class="t" style="font-size:17px">
+        <tr><td>k</td><td>u</td><td>w</td><td>a</td><td>i</td><td>t</td></tr>
+        <tr><td>0</td><td>1</td><td>1</td><td>2</td><td>3</td><td>3</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 11. QUESTIONS LOOPS ============ -->
+<section class="slide">
+  <h2>What Will This Code Print?</h2>
+  <div class="cols tight">
+    <div class="col">
+      <h3>Question 1</h3>
+      <pre class="code" data-skip><code>def count_long(words):
+    count = 0
+    for w in words:
+        if len(w) &gt; 4:
+            count = count + 1
+    return count
+
+cities = ["Doha", "Muscat", "Riyadh", "Abha"]
+print(count_long(cities))</code></pre>
+      <button class="reveal">Show Answer</button>
+      <div class="answer"><pre class="out">2</pre><p class="small">Only "Muscat" (6) and "Riyadh" (6) have more than 4 letters.</p></div>
+    </div>
+    <div class="col">
+      <h3>Question 2</h3>
+      <pre class="code" data-skip><code>def doubles(nums):
+    result = []
+    for n in nums:
+        result.append(n * 2)
+    return result
+
+d = doubles([1, 5, 10])
+print(d, sum(d))</code></pre>
+      <button class="reveal">Show Answer</button>
+      <div class="answer"><pre class="out">[2, 10, 20] 32</pre><p class="small">The returned list can be used again: here with <code class="inl">sum</code>.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 12. RETURN INSIDE LOOP ============ -->
+<section class="slide">
+  <h2><code class="inl">return</code> Inside a Loop: Stop as Soon as You Know</h2>
+  <div class="cols">
+    <div class="col">
+      <div class="lbl">Code — search for a student ID</div>
+      <pre class="code"><code>def find_index(ids, target):
+    for i in range(len(ids)):
+        if ids[i] == target:
+            return i    # found
+    return -1           # not found
+
+ids = [2301, 2315, 2342, 2367]
+print(find_index(ids, 2342))
+print(find_index(ids, 2399))</code></pre>
+      <div class="lbl">Output</div>
+      <pre class="out">2
+-1</pre>
+    </div>
+    <div class="col">
+      <ul class="small">
+        <li><code class="inl">return</code> ends the <b>whole function</b> — and therefore the loop too. It works like <code class="inl">break</code>, but also gives back a value.</li>
+        <li>The <code class="inl">return -1</code> after the loop runs <b>only if</b> the loop finished without finding the target.</li>
+        <li><code class="inl">-1</code> is a common way to say "not found", because it can never be a real index.</li>
+      </ul>
+      <div class="note small">Compare with last lecture: no flag variable and no <code class="inl">break</code> are needed. The early <code class="inl">return</code> does both jobs.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 13. EARLY RETURN TRUE/FALSE ============ -->
+<section class="slide">
+  <h2>Early Return for Yes/No Questions</h2>
+  <div class="cols">
+    <div class="col">
+      <div class="lbl">Code — is the number prime?</div>
+      <pre class="code"><code>def is_prime(n):
+    if n &lt; 2:
+        return False
+    for d in range(2, n):
+        if n % d == 0:
+            return False   # divisor
+    return True            # none found
+
+print(is_prime(13))
+print(is_prime(21))
+print(is_prime(1))</code></pre>
+      <div class="lbl">Output</div>
+      <pre class="out">True
+False
+False</pre>
+    </div>
+    <div class="col">
+      <h3>Pattern</h3>
+      <ol class="small">
+        <li>Handle special cases first (here: numbers below 2).</li>
+        <li>Loop through the possibilities.</li>
+        <li>If one item <b>proves</b> the answer, return it at once.</li>
+        <li>If the loop finishes, return the <b>other</b> answer.</li>
+      </ol>
+      <p class="small">For 21: d = 2 → no; d = 3 → 21 % 3 is 0 → <code class="inl">return False</code>. The loop never reaches 4, 5, …</p>
+      <div class="warn small">The <code class="inl">return True</code> must be <b>after</b> the loop, not inside it. Otherwise the function answers after checking only one number.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 14. WHILE ============ -->
+<section class="slide">
+  <h2><code class="inl">while</code> Loops Inside a Function</h2>
+  <div class="cols">
+    <div class="col">
+      <div class="lbl">Code — add up the digits of a number</div>
+      <pre class="code"><code>def digit_sum(n):
+    total = 0
+    while n &gt; 0:
+        total = total + n % 10
+        n = n // 10
+    return total
+
+print(digit_sum(2026))
+print(digit_sum(7))</code></pre>
+      <div class="lbl">Output</div>
+      <pre class="out">10
+7</pre>
+    </div>
+    <div class="col">
+      <table class="t" style="font-size:18px">
+        <tr><th>n</th><th>n % 10</th><th>total</th><th>n // 10</th></tr>
+        <tr><td>2026</td><td>6</td><td>6</td><td>202</td></tr>
+        <tr><td>202</td><td>2</td><td>8</td><td>20</td></tr>
+        <tr><td>20</td><td>0</td><td>8</td><td>2</td></tr>
+        <tr><td>2</td><td>2</td><td>10</td><td>0</td></tr>
+      </table>
+      <ul class="small" style="margin-top:10px">
+        <li>Use <code class="inl">while</code> when you do not know in advance how many rounds are needed.</li>
+        <li>Changing the parameter <code class="inl">n</code> inside the function does <b>not</b> change any variable outside it.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 15. VALIDATE INPUT ============ -->
+<section class="slide">
+  <h2>A Function That Keeps Asking Until the Input Is Valid</h2>
+  <div class="cols w60">
+    <div class="col">
+      <div class="lbl">Code</div>
+      <pre class="code" data-input="120|-4|85"><code>def get_mark():
+    while True:
+        mark = int(input("Mark (0-100): "))
+        if 0 &lt;= mark &lt;= 100:
+            return mark     # valid
+        print("Invalid. Try again.")
+
+m = get_mark()
+print("Saved:", m)</code></pre>
+      <div class="lbl">Sample run</div>
+      <pre class="out">Mark (0-100): 120
+Invalid. Try again.
+Mark (0-100): -4
+Invalid. Try again.
+Mark (0-100): 85
+Saved: 85</pre>
+    </div>
+    <div class="col small">
+      <ul>
+        <li>The function has <b>no parameters</b>: it gets its data from the user.</li>
+        <li><code class="inl">while True</code> repeats; the <code class="inl">return</code> is the only way out.</li>
+        <li>The main program gets a value that is <b>guaranteed</b> to be valid.</li>
+      </ul>
+      <div class="note">Now every part of the program that needs a mark can simply call <code class="inl">get_mark()</code>. The checking is written only once.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 16. FUNCTIONS CALLING FUNCTIONS ============ -->
+<section class="slide">
+  <h2>Small Functions Working Together</h2>
+  <div class="cols tight">
+    <div class="col">
+      <div class="lbl">Code</div>
+      <pre class="code"><code>def average(marks):
+    return sum(marks) / len(marks)
+
+def letter_grade(mark):
+    if mark &gt;= 90:
+        return "A"
+    elif mark &gt;= 75:
+        return "B"
+    elif mark &gt;= 60:
+        return "C"
+    return "F"
+
+def class_summary(marks):
+    avg = average(marks)
+    print("Average:", avg)
+    print("Class grade:", letter_grade(avg))
+
+class_summary([72, 95, 58, 88])</code></pre>
+    </div>
+    <div class="col">
+      <div class="lbl">Output</div>
+      <pre class="out">Average: 78.25
+Class grade: B</pre>
+      <svg viewBox="0 0 460 240" width="100%" height="200" role="img" aria-label="Call chain">
+        <defs><marker id="ah16" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="sv-arrow"/></marker></defs>
+        <rect x="130" y="10" width="200" height="56" rx="8" class="sv-dec"/><text x="230" y="44" text-anchor="middle" class="sv-t" style="font-weight:600">class_summary</text>
+        <rect x="10" y="170" width="190" height="56" rx="8" class="sv-box"/><text x="105" y="204" text-anchor="middle" class="sv-t">average</text>
+        <rect x="260" y="170" width="190" height="56" rx="8" class="sv-box"/><text x="355" y="204" text-anchor="middle" class="sv-t">letter_grade</text>
+        <line x1="190" y1="66" x2="120" y2="166" class="sv-line" marker-end="url(#ah16)"/>
+        <line x1="270" y1="66" x2="340" y2="166" class="sv-line" marker-end="url(#ah16)"/>
+        <text x="95" y="118" text-anchor="middle" class="sv-m">78.25</text>
+        <text x="370" y="118" text-anchor="middle" class="sv-m">"B"</text>
+      </svg>
+      <ul class="small">
+        <li><code class="inl">class_summary</code> calls the two smaller functions and uses what they <b>return</b>.</li>
+        <li>Each function does <b>one</b> job and can be tested alone.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 17. MULTIPLE VALUES FROM A LOOP ============ -->
+<section class="slide">
+  <h2>One Loop, Several Results</h2>
+  <div class="cols tight">
+    <div class="col">
+      <div class="lbl">Code</div>
+      <pre class="code"><code>def analyse(marks):
+    highest = marks[0]
+    lowest = marks[0]
+    passed = 0
+    for m in marks:
+        if m &gt; highest:
+            highest = m
+        if m &lt; lowest:
+            lowest = m
+        if m &gt;= 60:
+            passed = passed + 1
+    return highest, lowest, passed
+
+hi, lo, p = analyse([72, 95, 58, 88, 41])
+print("Highest:", hi, "Lowest:", lo)
+print("Passed:", p)</code></pre>
+    </div>
+    <div class="col">
+      <div class="lbl">Output</div>
+      <pre class="out">Highest: 95 Lowest: 41
+Passed: 3</pre>
+      <ul class="small">
+        <li>Three variables are updated in the <b>same</b> loop.</li>
+        <li><code class="inl">highest</code> and <code class="inl">lowest</code> start with the <b>first</b> item, not with 0. (Starting <code class="inl">lowest</code> at 0 would be wrong — no mark is below 0.)</li>
+        <li>Three <b>separate</b> <code class="inl">if</code> statements, not <code class="inl">elif</code>: each check must happen for every mark.</li>
+        <li>All three results are returned together as a tuple.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 18. QUICK REFERENCE ============ -->
+<section class="slide">
+  <h2>Quick Reference: Common Patterns Inside Functions</h2>
+  <table class="t" style="font-size:18px">
+    <tr><th>Pattern</th><th>Shape of the body</th><th>Example</th></tr>
+    <tr><td><b>Decide</b></td><td><code>if … return A</code> / <code>elif … return B</code> / <code>else: return C</code></td><td><code>ticket_price(age)</code></td></tr>
+    <tr><td><b>Yes / No</b></td><td><code>return condition</code></td><td><code>is_valid_mark(m)</code></td></tr>
+    <tr><td><b>Total</b></td><td><code>total = 0</code> → loop: <code>total = total + x</code> → <code>return total</code></td><td><code>list_total(prices)</code></td></tr>
+    <tr><td><b>Count</b></td><td><code>count = 0</code> → loop: <code>if …: count = count + 1</code> → <code>return count</code></td><td><code>count_passed(marks)</code></td></tr>
+    <tr><td><b>Filter</b></td><td><code>result = []</code> → loop: <code>if …: result.append(x)</code> → <code>return result</code></td><td><code>hot_days(temps, 50)</code></td></tr>
+    <tr><td><b>Search</b></td><td>loop: <code>if found: return it</code> → after loop: <code>return -1</code> / <code>False</code></td><td><code>find_index(ids, x)</code></td></tr>
+    <tr><td><b>Validate</b></td><td><code>while True:</code> get input → <code>if valid: return it</code></td><td><code>get_mark()</code></td></tr>
+  </table>
+  <div class="note" style="margin-top:14px">In every loop pattern except <b>search</b> and <b>validate</b>, the <code class="inl">return</code> comes <b>after</b> the loop.</div>
+</section>
+
+<!-- ============ 19. MISTAKES 1 ============ -->
+<section class="slide">
+  <h2>Common Mistakes (1): <code class="inl">return</code> in the Wrong Place</h2>
+  <div class="cols">
+    <div class="col">
+      <span class="tag-bad">Incorrect</span>
+      <pre class="code bad"><code>def list_total(nums):
+    total = 0
+    for n in nums:
+        total = total + n
+        return total   # in the loop!
+
+print(list_total([4, 6, 10]))</code></pre>
+      <pre class="out">4</pre>
+      <p class="why"><b>Why?</b> <code class="inl">return</code> runs in the <b>first</b> round and ends the function.</p>
+    </div>
+    <div class="col">
+      <span class="tag-good">Correct</span>
+      <pre class="code good"><code>def list_total(nums):
+    total = 0
+    for n in nums:
+        total = total + n
+    return total   # after the loop
+
+print(list_total([4, 6, 10]))</code></pre>
+      <pre class="out">20</pre>
+      <div class="note small">Check the indentation of <code class="inl">return</code>: in line with <code class="inl">for</code> → after the loop; one level deeper → inside the loop.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 20. MISTAKES 2 ============ -->
+<section class="slide">
+  <h2>Common Mistakes (2): Early "No" in a Search</h2>
+  <div class="cols">
+    <div class="col">
+      <span class="tag-bad">Incorrect</span>
+      <pre class="code bad"><code>def has_negative(nums):
+    for n in nums:
+        if n &lt; 0:
+            return True
+        else:
+            return False
+
+print(has_negative([3, 8, -2]))</code></pre>
+      <pre class="out">False</pre>
+      <p class="why"><b>Why?</b> The first number, 3, is not negative, so the function returns False <b>immediately</b> — before it sees -2.</p>
+    </div>
+    <div class="col">
+      <span class="tag-good">Correct</span>
+      <pre class="code good"><code>def has_negative(nums):
+    for n in nums:
+        if n &lt; 0:
+            return True
+    return False
+
+print(has_negative([3, 8, -2]))</code></pre>
+      <pre class="out">True</pre>
+      <div class="note small">One item can prove "yes", but you can only say "no" after checking <b>all</b> items — that is, after the loop.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 21. MISTAKES 3 ============ -->
+<section class="slide">
+  <h2>Common Mistakes (3): Resetting and Printing</h2>
+  <div class="cols tight">
+    <div class="col">
+      <span class="tag-bad">Incorrect</span>
+      <pre class="code bad"><code>def count_passed(marks):
+    for m in marks:
+        count = 0           # reset every round!
+        if m &gt;= 60:
+            count = count + 1
+    return count
+
+print(count_passed([72, 88, 91]))</code></pre>
+      <pre class="out">1</pre>
+      <p class="why"><b>Why?</b> <code class="inl">count</code> goes back to 0 in every round. Start the counter <b>before</b> the loop.</p>
+    </div>
+    <div class="col">
+      <span class="tag-bad">Incorrect</span>
+      <pre class="code bad" data-skip><code>def hot_days(temps):
+    for t in temps:
+        if t &gt; 50:
+            print(t)
+
+days = hot_days([44, 51, 53])
+print(len(days))</code></pre>
+      <pre class="out" style="white-space:pre-wrap;font-size:16px">51
+53
+TypeError: object of type 'NoneType' has no len()</pre>
+      <p class="why"><b>Why?</b> The function only <b>prints</b>; it returns <code class="inl">None</code>. Build a list and <b>return</b> it (slide 9).</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 22. WORKED EXAMPLE 1 ============ -->
+<section class="slide">
+  <h2>Worked Example 1: A Class Grade Report</h2>
+  <div class="cols w60 tight">
+    <div class="col">
+      <div class="lbl">Code</div>
+      <pre class="code"><code>def letter_grade(mark):
+    if mark &gt;= 90:
+        return "A"
+    elif mark &gt;= 75:
+        return "B"
+    elif mark &gt;= 60:
+        return "C"
+    return "F"
+
+def print_report(names, marks):
+    failed = 0
+    for i in range(len(names)):
+        grade = letter_grade(marks[i])
+        print(names[i], marks[i], grade)
+        if grade == "F":
+            failed = failed + 1
+    print("Students who failed:", failed)
+
+print_report(["Noor", "Fahad", "Dana"], [93, 52, 78])</code></pre>
+    </div>
+    <div class="col small">
+      <div class="lbl">Output</div>
+      <pre class="out">Noor 93 A
+Fahad 52 F
+Dana 78 B
+Students who failed: 1</pre>
+      <ol>
+        <li><code class="inl">letter_grade</code> makes a decision for <b>one</b> mark.</li>
+        <li><code class="inl">print_report</code> loops over <b>all</b> students and calls <code class="inl">letter_grade</code> for each one.</li>
+        <li>The same index <code class="inl">i</code> is used for both lists, so each name stays with its mark.</li>
+        <li>A counter inside the loop counts the F grades.</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 23. WORKED EXAMPLE 2 ============ -->
+<section class="slide">
+  <h2>Worked Example 2: Electricity Bills for Several Months</h2>
+  <div class="cols w60 tight">
+    <div class="col">
+      <div class="lbl">Code</div>
+      <pre class="code"><code>def month_bill(units):
+    if units &lt;= 3000:
+        return units * 0.002
+    else:
+        return 3000 * 0.002 + (units - 3000) * 0.005
+
+def summer_report(readings):
+    total = 0
+    highest = 0
+    for u in readings:
+        bill = month_bill(u)
+        total = total + bill
+        if bill &gt; highest:
+            highest = bill
+    return round(total, 3), round(highest, 3)
+
+t, h = summer_report([2500, 4000, 5200, 3000])
+print("Total:", t, "KD")
+print("Highest month:", h, "KD")</code></pre>
+    </div>
+    <div class="col small">
+      <div class="lbl">Output</div>
+      <pre class="out">Total: 39.0 KD
+Highest month: 17.0 KD</pre>
+      <table class="t" style="font-size:16px">
+        <tr><th>Units</th><th>Bill (KD)</th></tr>
+        <tr><td>2500</td><td>2500 × 0.002 = 5.0</td></tr>
+        <tr><td>4000</td><td>6.0 + 1000 × 0.005 = 11.0</td></tr>
+        <tr><td>5200</td><td>6.0 + 2200 × 0.005 = 17.0</td></tr>
+        <tr><td>3000</td><td>3000 × 0.002 = 6.0</td></tr>
+      </table>
+      <p>The <b>if</b> lives in <code class="inl">month_bill</code>; the <b>loop</b> lives in <code class="inl">summer_report</code>. Two values are returned. <span class="muted">(Prices are for practice only.)</span></p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 24. WORKED EXAMPLE 3 ============ -->
+<section class="slide">
+  <h2>Worked Example 3: Password Strength</h2>
+  <div class="cols w60 tight">
+    <div class="col">
+      <div class="lbl">Code</div>
+      <pre class="code"><code>def password_strength(pw):
+    digits = 0
+    capitals = 0
+    for ch in pw:
+        if ch.isdigit():
+            digits = digits + 1
+        elif ch.isupper():
+            capitals = capitals + 1
+    if len(pw) &lt; 8:
+        return "Weak"
+    elif digits &gt; 0 and capitals &gt; 0:
+        return "Strong"
+    else:
+        return "Medium"
+
+print(password_strength("kw2026"))
+print(password_strength("kuwaitcity"))
+print(password_strength("Kuwait2026"))</code></pre>
+    </div>
+    <div class="col small">
+      <div class="lbl">Output</div>
+      <pre class="out">Weak
+Medium
+Strong</pre>
+      <ul>
+        <li><b>New string methods:</b> <code class="inl">ch.isdigit()</code> is True if <code class="inl">ch</code> is a digit; <code class="inl">ch.isupper()</code> is True if it is a capital letter.</li>
+        <li><b>Step 1 — loop:</b> count the digits and capital letters.</li>
+        <li><b>Step 2 — decide:</b> after the loop, use the counts and the length to choose the answer.</li>
+      </ul>
+      <p>"kw2026" has only 6 characters → Weak. "kuwaitcity" is long enough but has no digit or capital → Medium. "Kuwait2026" has both → Strong.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 25. THINK ABOUT IT ============ -->
+<section class="slide">
+  <h2>Think About It</h2>
+  <div class="qa"><div class="q">1. In a search function, why is <code class="inl">return False</code> placed after the loop and not in an <code class="inl">else</code> inside it?</div>
+    <button class="reveal">Show Answer</button>
+    <div class="answer small">You can only be sure the item is missing after checking <b>every</b> item. An <code class="inl">else</code> inside the loop would answer after the first item.</div></div>
+  <div class="qa"><div class="q">2. Why start <code class="inl">highest = marks[0]</code> instead of <code class="inl">highest = 0</code>?</div>
+    <button class="reveal">Show Answer</button>
+    <div class="answer small">If all values were negative (for example, temperatures in winter abroad), 0 would wrongly stay the highest. Starting with a real item is always safe.</div></div>
+  <div class="qa"><div class="q">3. Should <code class="inl">count_passed</code> print the count or return it?</div>
+    <button class="reveal">Show Answer</button>
+    <div class="answer small">Return it. Then the caller can print it, compare it, or use it in a percentage.</div></div>
+</section>
+
+<!-- ============ 26. REMEMBER ============ -->
+<section class="slide">
+  <h2>What You Should Remember</h2>
+  <ol>
+    <li>A function body can contain <b>any</b> code: <code class="inl">if</code> statements, <code class="inl">for</code> and <code class="inl">while</code> loops, lists, and strings.</li>
+    <li>With <code class="inl">if</code> / <code class="inl">elif</code> / <code class="inl">else</code>, make sure <b>every path returns</b> a value.</li>
+    <li>For total, count, and filter: set up <b>before</b> the loop, update <b>inside</b>, <code class="inl">return</code> <b>after</b>.</li>
+    <li><code class="inl">return</code> inside a loop ends the <b>whole function</b> — use it to stop as soon as you know the answer.</li>
+    <li>In a search, say "yes" inside the loop, but "no" only <b>after</b> the loop.</li>
+    <li>Build programs from <b>small functions</b> that each do one job and call each other.</li>
+    <li>Return results instead of printing them, so they can be <b>used again</b>.</li>
+  </ol>
+</section>
+
+<!-- ============ 27. EXERCISES L1 ============ -->
+<section class="slide">
+  <h2>Exercises <span class="level">Level 1 — Basic</span></h2>
+  <div class="cols tight">
+    <div class="col">
+      <div class="ex"><p><span class="ex-num">1.</span>Predict the output.</p>
+        <pre class="code" data-skip><code>def sign(n):
+    if n &gt; 0:
+        return "positive"
+    elif n &lt; 0:
+        return "negative"
+    return "zero"
+print(sign(5), sign(-2), sign(0))</code></pre></div>
+      <div class="ex"><p><span class="ex-num">2.</span>Predict the output.</p>
+        <pre class="code" data-skip><code>def total(nums):
+    t = 0
+    for n in nums:
+        t = t + n
+    return t
+
+print(total([4, 6, 10]), total([]))</code></pre></div>
+    </div>
+    <div class="col">
+      <div class="ex"><p><span class="ex-num">3.</span>Predict the output.</p>
+        <pre class="code" data-skip><code>def first_even(nums):
+    for n in nums:
+        if n % 2 == 0:
+            return n
+    return None
+print(first_even([3, 7, 8, 10]))
+print(first_even([1, 3]))</code></pre></div>
+      <div class="ex"><p><span class="ex-num">4.</span>This should count the letter <code class="inl">a</code>, but <code class="inl">count_a("banana")</code> returns 0. Find and fix the error.</p>
+        <pre class="code bad" data-skip><code>def count_a(text):
+    count = 0
+    for ch in text:
+        if ch == "a":
+            count = count + 1
+        return count</code></pre></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 28. EXERCISES L2 ============ -->
+<section class="slide">
+  <h2>Exercises <span class="level">Level 2 — Apply</span></h2>
+  <div class="cols">
+    <div class="col">
+      <div class="ex"><p><span class="ex-num">5.</span>Write <code class="inl">largest(nums)</code> that returns the largest number in a list <b>without</b> using <code class="inl">max()</code>. Test it with <code class="inl">[12, 45, 7, 30]</code>.</p></div>
+      <div class="ex"><p><span class="ex-num">6.</span>Write <code class="inl">count_above(temps, limit)</code> that returns how many temperatures are above <code class="inl">limit</code>. Test it with <code class="inl">[44, 51, 49, 53, 50]</code> and 50.</p></div>
+    </div>
+    <div class="col">
+      <div class="ex"><p><span class="ex-num">7.</span>Write <code class="inl">only_positive(nums)</code> that returns a <b>new list</b> with only the numbers greater than 0. Test it with <code class="inl">[3, -1, 0, 8, -5]</code>.</p></div>
+      <div class="ex"><p><span class="ex-num">8.</span>Shipping costs 2 KD up to 1 kg, 5 KD up to 5 kg, and 5 KD plus 1 KD for every kg above 5. Write <code class="inl">shipping(kg)</code>, then <code class="inl">total_shipping(parcels)</code> that uses it in a loop. Test with <code class="inl">[0.5, 3, 8]</code>.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 29. EXERCISES L3 ============ -->
+<section class="slide">
+  <h2>Exercises <span class="level">Level 3 — Challenge</span></h2>
+  <div class="cols">
+    <div class="col">
+      <div class="ex"><p><span class="ex-num">9.</span>Write <code class="inl">factorial(n)</code> using a loop (not <code class="inl">math.factorial</code>). For example, 5! = 1 × 2 × 3 × 4 × 5 = 120.</p></div>
+      <div class="ex"><p><span class="ex-num">10.</span>Write <code class="inl">count_digits(n)</code> that uses a <code class="inl">while</code> loop and <code class="inl">// 10</code> to return how many digits a positive whole number has. Test with 2026 and 7.</p></div>
+    </div>
+    <div class="col">
+      <div class="ex"><p><span class="ex-num">11.</span>Write <code class="inl">is_palindrome(word)</code> that uses a loop to compare the first and last letters, the second and second-last, and so on. Return <code class="inl">False</code> as soon as a pair differs. Test with "level" and "kuwait".</p></div>
+      <div class="ex"><p><span class="ex-num">12.</span>Write <code class="inl">price_summary(prices)</code> that, in <b>one loop</b>, finds the cheapest price, the most expensive price, and how many prices are below 1 KD. Return all three. Test with <code class="inl">[0.75, 2.5, 0.5, 1.25, 3.0]</code>.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 30. SOLUTIONS DIVIDER ============ -->
+<section class="slide">
+  <div class="s-body section-body" style="padding:0">
+    <div class="title-rule" style="margin:0 auto 24px"></div>
+    <h1>Exercise Solutions</h1>
+    <p class="muted" style="font-size:26px">Try every exercise first. Then compare your answers.</p>
+  </div>
+</section>
+
+<!-- ============ 31. SOLUTIONS 1-4 ============ -->
+<section class="slide">
+  <h2>Solutions 1 – 4 <span class="level">Level 1</span></h2>
+  <div class="cols">
+    <div class="col">
+      <p><span class="ex-num">1.</span></p>
+      <pre class="out">positive negative zero</pre>
+      <p><span class="ex-num">2.</span></p>
+      <pre class="out">20 0</pre>
+      <p class="small">For an empty list the loop never runs, so 0 is returned.</p>
+      <p><span class="ex-num">3.</span></p>
+      <pre class="out">8
+None</pre>
+      <p class="small">8 is the first even number; the second list has none.</p>
+    </div>
+    <div class="col">
+      <p><span class="ex-num">4.</span><code class="inl">return</code> is inside the loop, so it runs after the first letter "b". Move it back to the level of <code class="inl">for</code>:</p>
+      <pre class="code"><code>def count_a(text):
+    count = 0
+    for ch in text:
+        if ch == "a":
+            count = count + 1
+    return count
+
+print(count_a("banana"))</code></pre>
+      <pre class="out">3</pre>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 32. SOLUTIONS 5-6 ============ -->
+<section class="slide">
+  <h2>Solutions 5 – 6 <span class="level">Level 2</span></h2>
+  <div class="cols">
+    <div class="col">
+      <p><span class="ex-num">5.</span></p>
+      <pre class="code"><code>def largest(nums):
+    biggest = nums[0]
+    for n in nums:
+        if n &gt; biggest:
+            biggest = n
+    return biggest
+
+print(largest([12, 45, 7, 30]))</code></pre>
+      <pre class="out">45</pre>
+      <p class="small">Start with the first item, and replace it whenever a bigger one appears.</p>
+    </div>
+    <div class="col">
+      <p><span class="ex-num">6.</span></p>
+      <pre class="code"><code>def count_above(temps, limit):
+    count = 0
+    for t in temps:
+        if t &gt; limit:
+            count = count + 1
+    return count
+
+week = [44, 51, 49, 53, 50]
+print(count_above(week, 50))</code></pre>
+      <pre class="out">2</pre>
+      <p class="small">50 is <b>not</b> above 50, so only 51 and 53 are counted.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 33. SOLUTIONS 7-8 ============ -->
+<section class="slide">
+  <h2>Solutions 7 – 8 <span class="level">Level 2</span></h2>
+  <div class="cols tight">
+    <div class="col">
+      <p><span class="ex-num">7.</span></p>
+      <pre class="code"><code>def only_positive(nums):
+    result = []
+    for n in nums:
+        if n &gt; 0:
+            result.append(n)
+    return result
+
+print(only_positive([3, -1, 0, 8, -5]))</code></pre>
+      <pre class="out">[3, 8]</pre>
+      <p class="small">0 is not greater than 0, so it is left out.</p>
+    </div>
+    <div class="col">
+      <p><span class="ex-num">8.</span></p>
+      <pre class="code"><code>def shipping(kg):
+    if kg &lt;= 1:
+        return 2
+    elif kg &lt;= 5:
+        return 5
+    else:
+        return 5 + (kg - 5) * 1
+
+def total_shipping(parcels):
+    total = 0
+    for kg in parcels:
+        total = total + shipping(kg)
+    return total
+
+print(total_shipping([0.5, 3, 8]))</code></pre>
+      <pre class="out">15</pre>
+      <p class="small">2 + 5 + (5 + 3) = 15 KD.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 34. SOLUTIONS 9-10 ============ -->
+<section class="slide">
+  <h2>Solutions 9 – 10 <span class="level">Level 3</span></h2>
+  <div class="cols">
+    <div class="col">
+      <p><span class="ex-num">9.</span></p>
+      <pre class="code"><code>def factorial(n):
+    result = 1
+    for k in range(1, n + 1):
+        result = result * k
+    return result
+
+print(factorial(5))</code></pre>
+      <pre class="out">120</pre>
+      <p class="small">The product starts at <b>1</b>, not 0 — anything times 0 is 0.</p>
+    </div>
+    <div class="col">
+      <p><span class="ex-num">10.</span></p>
+      <pre class="code"><code>def count_digits(n):
+    count = 0
+    while n &gt; 0:
+        n = n // 10
+        count = count + 1
+    return count
+
+print(count_digits(2026), count_digits(7))</code></pre>
+      <pre class="out">4 1</pre>
+      <p class="small">Each <code class="inl">// 10</code> removes one digit: 2026 → 202 → 20 → 2 → 0 (4 rounds).</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 35. SOLUTIONS 11-12 ============ -->
+<section class="slide">
+  <h2>Solutions 11 – 12 <span class="level">Level 3</span></h2>
+  <div class="cols tight">
+    <div class="col">
+      <p><span class="ex-num">11.</span></p>
+      <pre class="code"><code>def is_palindrome(word):
+    n = len(word)
+    for i in range(n // 2):
+        if word[i] != word[n - 1 - i]:
+            return False
+    return True
+
+print(is_palindrome("level"))
+print(is_palindrome("kuwait"))</code></pre>
+      <pre class="out">True
+False</pre>
+      <p class="small">Only the first half is checked against the second half. For "kuwait": "k" ≠ "t" → False at once.</p>
+    </div>
+    <div class="col">
+      <p><span class="ex-num">12.</span></p>
+      <pre class="code"><code>def price_summary(prices):
+    cheapest = prices[0]
+    dearest = prices[0]
+    below_one = 0
+    for p in prices:
+        if p &lt; cheapest:
+            cheapest = p
+        if p &gt; dearest:
+            dearest = p
+        if p &lt; 1:
+            below_one = below_one + 1
+    return cheapest, dearest, below_one
+
+prices = [0.75, 2.5, 0.5, 1.25, 3.0]
+c, d, b = price_summary(prices)
+print(c, d, b)</code></pre>
+      <pre class="out">0.5 3.0 2</pre>
+    </div>
+  </div>
+</section>
+
+</div>
+</div>
+
+<div class="controls" id="controls">
+  <button id="btnPrev" title="Previous (Left Arrow)">◀ Previous</button>
+  <span class="counter" id="counter">1 / 1</span>
+  <button id="btnNext" title="Next (Right Arrow)">Next ▶</button>
+  <div class="spacer"></div>
+  <div class="progress" aria-hidden="true"><div id="bar"></div></div>
+  <div class="spacer"></div>
+  <button id="btnFull">Full Screen</button>
+  <button id="btnTheme">Dark Mode</button>
+  <button id="btnPdf">Export PDF</button>
+</div>
+
+<script>
+(function () {
+  var COURSE = "CS126 – Introduction to Python";
+  var TOPIC = "Advanced Functions";
+
+  /* ---------- Theme (restore before anything paints) ---------- */
+  var root = document.documentElement;
+  try { if (localStorage.getItem("cs126-theme") === "dark") root.classList.add("dark"); } catch (e) {}
+
+  /* ---------- Build slide chrome ---------- */
+  var slides = Array.prototype.slice.call(document.querySelectorAll(".slide"));
+  var N = slides.length;
+  slides.forEach(function (s, i) {
+    if (!s.querySelector(".s-body")) {
+      var body = document.createElement("div");
+      body.className = "s-body";
+      while (s.firstChild) body.appendChild(s.firstChild);
+      s.appendChild(body);
+    }
+    var head = document.createElement("div");
+    head.className = "s-head";
+    head.innerHTML = '<span class="course">' + COURSE + '</span><span>' + TOPIC + '</span>';
+    var foot = document.createElement("div");
+    foot.className = "s-foot";
+    foot.innerHTML = '<span>Dr. Fawaz Alazemi</span><span>Slide ' + (i + 1) + ' of ' + N + '</span>';
+    s.insertBefore(head, s.firstChild);
+    s.appendChild(foot);
+  });
+
+  /* ---------- Python syntax highlighting (no libraries) ---------- */
+  var KW = "for|in|if|elif|else|and|or|not|True|False|None|while|def|return|import|break|continue";
+  var FN = "print|range|len|list|str|int|float|sum|max|min|round|append|input|type|tuple";
+  var re = new RegExp(
+    "(#[^\\n]*)|(\"(?:[^\"\\\\\\n]|\\\\.)*\"|'(?:[^'\\\\\\n]|\\\\.)*')|\\b(" + KW + ")\\b|\\b(" + FN + ")(?=\\()|\\b(\\d+(?:\\.\\d+)?)\\b",
+    "g");
+  function esc(t) { return t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+  document.querySelectorAll("pre.code code").forEach(function (el) {
+    var src = el.textContent, out = "", last = 0, m;
+    re.lastIndex = 0;
+    while ((m = re.exec(src)) !== null) {
+      out += esc(src.slice(last, m.index));
+      var cls = m[1] ? "tk-com" : m[2] ? "tk-str" : m[3] ? "tk-kw" : m[4] ? "tk-fn" : "tk-num";
+      out += '<span class="' + cls + '">' + esc(m[0]) + "</span>";
+      last = re.lastIndex;
+    }
+    out += esc(src.slice(last));
+    el.innerHTML = out;
+  });
+
+  /* ---------- Show Answer buttons ---------- */
+  document.querySelectorAll(".reveal").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var a = b.nextElementSibling;
+      var shown = a.classList.toggle("shown");
+      b.textContent = shown ? "Hide Answer" : "Show Answer";
+      b.blur();
+    });
+  });
+
+  /* ---------- Navigation ---------- */
+  var cur = 0;
+  var counter = document.getElementById("counter");
+  var bar = document.getElementById("bar");
+  function go(n) {
+    cur = Math.max(0, Math.min(N - 1, n));
+    slides.forEach(function (s, i) { s.classList.toggle("active", i === cur); });
+    counter.textContent = (cur + 1) + " / " + N;
+    bar.style.width = ((cur + 1) / N * 100) + "%";
+    try { history.replaceState(null, "", "#" + (cur + 1)); } catch (e) {}
+  }
+  document.addEventListener("keydown", function (e) {
+    var k = e.key;
+    if (k === "ArrowRight" || k === " " || k === "Spacebar" || k === "PageDown") { e.preventDefault(); go(cur + 1); }
+    else if (k === "ArrowLeft" || k === "PageUp") { e.preventDefault(); go(cur - 1); }
+    else if (k === "Home") { e.preventDefault(); go(0); }
+    else if (k === "End") { e.preventDefault(); go(N - 1); }
+  });
+  function btn(id, fn) {
+    var b = document.getElementById(id);
+    b.addEventListener("click", function () { fn(); b.blur(); });
+    return b;
+  }
+  btn("btnPrev", function () { go(cur - 1); });
+  btn("btnNext", function () { go(cur + 1); });
+
+  /* ---------- Full screen ---------- */
+  var fullBtn = btn("btnFull", function () {
+    var d = document;
+    if (d.fullscreenElement || d.webkitFullscreenElement) {
+      (d.exitFullscreen || d.webkitExitFullscreen).call(d);
+    } else {
+      var el = d.documentElement;
+      var req = el.requestFullscreen || el.webkitRequestFullscreen;
+      if (req) req.call(el);
+    }
+  });
+  function onFs() {
+    var on = !!(document.fullscreenElement || document.webkitFullscreenElement);
+    fullBtn.textContent = on ? "Exit Full Screen" : "Full Screen";
+    fit();
+  }
+  document.addEventListener("fullscreenchange", onFs);
+  document.addEventListener("webkitfullscreenchange", onFs);
+
+  /* ---------- Dark / light ---------- */
+  var themeBtn = btn("btnTheme", function () {
+    var dark = root.classList.toggle("dark");
+    try { localStorage.setItem("cs126-theme", dark ? "dark" : "light"); } catch (e) {}
+    themeLabel();
+  });
+  function themeLabel() { themeBtn.textContent = root.classList.contains("dark") ? "Light Mode" : "Dark Mode"; }
+  themeLabel();
+
+  /* ---------- Export PDF ---------- */
+  btn("btnPdf", function () { window.print(); });
+
+  /* ---------- Scale the 1280x720 canvas to fit ---------- */
+  var stage = document.getElementById("stage");
+  var vp = document.getElementById("viewport");
+  function fit() {
+    var w = vp.clientWidth, h = vp.clientHeight;
+    var s = Math.min(w / 1280, h / 720) * 0.98;
+    stage.style.transform = "translate(-50%, -50%) scale(" + s + ")";
+  }
+  window.addEventListener("resize", fit);
+  fit();
+
+  var start = parseInt((location.hash || "").replace("#", ""), 10);
+  go(isNaN(start) ? 0 : start - 1);
+})();
+</script>
+</body>
+</html>
