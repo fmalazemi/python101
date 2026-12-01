@@ -31,6 +31,9 @@ Python is one of the most popular programming languages in the world. It is know
 | 20 | [Break and Continue](material/CS126_Break_Continue_Notes.md) | [🔗](material/CS126_Break_Continue_Slides.html) |
 | 21 | [List Comprehension](material/CS126_List_Comprehension_Notes.md) | [🔗](material/CS126_List_Comprehension_Slides.html)|
 | 22 | [Functions](material/CS126_Functions_Notes.md) |  [🔗](material/CS126_Functions_Slides.html)|
+| 23 | [Advanced Functions](material/CS126_Advanced_Functions_Notes.md) |  [🔗](material/CS126_Advanced_Functions_Slides.html)|
+| 24 | [Files](material/CS126_Files_Notes.md) | [🔗](material/CS126_Files_Slides.html)] |
+| 25 | [Dictionary](material/CS126_Dictionaries_Basics_Notes.md) | [🔗](material/CS126_Dictionaries_Basics_Slides.html) | 
 
 ## Animations
 | No.1 | Topic |
