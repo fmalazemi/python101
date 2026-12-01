@@ -1,0 +1,1477 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CS126 – Reading and Writing Files</title>
+<style>
+/* ===================== THEME ===================== */
+:root {
+  --bg: #f4f6f8;
+  --slide-bg: #fbfbfc;
+  --text: #1f2933;
+  --muted: #5b6875;
+  --navy: #1b365d;
+  --teal: #0f7c74;
+  --teal-soft: #e3f2f0;
+  --line: #d5dbe1;
+  --code-bg: #f1f3f5;
+  --code-text: #1f2933;
+  --out-bg: #ffffff;
+  --bad: #b42318;
+  --bad-soft: #fdecea;
+  --good: #1a7f37;
+  --good-soft: #e8f5ec;
+  --amber: #a15c00;
+  --tok-kw: #7a2bb5;
+  --tok-str: #a5481a;
+  --tok-num: #0b6bcb;
+  --tok-fn: #0f7c74;
+  --tok-com: #6b7785;
+  --bar-bg: #ffffff;
+}
+html.dark {
+  --bg: #0b1120;
+  --slide-bg: #111827;
+  --text: #e8edf3;
+  --muted: #a3afbd;
+  --navy: #9cc4ff;
+  --teal: #34d1bf;
+  --teal-soft: #12302e;
+  --line: #334155;
+  --code-bg: #0b1220;
+  --code-text: #e8edf3;
+  --out-bg: #0f172a;
+  --bad: #ff8a80;
+  --bad-soft: #3a1717;
+  --good: #7ee2a0;
+  --good-soft: #13301f;
+  --amber: #ffc46b;
+  --tok-kw: #d7a8ff;
+  --tok-str: #ffb38a;
+  --tok-num: #8fc8ff;
+  --tok-fn: #5fe3d2;
+  --tok-com: #8b98a8;
+  --bar-bg: #0f172a;
+}
+
+* { box-sizing: border-box; }
+html, body {
+  margin: 0; padding: 0; height: 100%;
+  background: var(--bg); color: var(--text);
+  font-family: "Segoe UI", Arial, Helvetica, sans-serif;
+  overflow: hidden;
+}
+
+/* ===================== STAGE ===================== */
+.viewport {
+  position: fixed; left: 0; right: 0; top: 0; bottom: 56px;
+  overflow: hidden;
+}
+.stage {
+  position: absolute; left: 50%; top: 50%;
+  width: 1280px; height: 720px;
+  transform-origin: center center;
+}
+.slide {
+  position: absolute; inset: 0;
+  display: none; flex-direction: column;
+  background: var(--slide-bg);
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+.slide.active { display: flex; }
+
+.s-head {
+  height: 44px; flex: none;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 40px;
+  border-bottom: 2px solid var(--teal);
+  font-size: 16px; color: var(--muted);
+}
+.s-head .course { color: var(--navy); font-weight: 600; }
+.s-body {
+  flex: 1; min-height: 0;
+  padding: 22px 56px 10px;
+  display: flex; flex-direction: column;
+  font-size: 24px; line-height: 1.4;
+}
+.s-foot {
+  height: 32px; flex: none;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 40px; font-size: 15px; color: var(--muted);
+  border-top: 1px solid var(--line);
+}
+
+h1 { color: var(--navy); font-size: 56px; margin: 0 0 12px; line-height: 1.15; }
+h2 { color: var(--navy); font-size: 36px; margin: 0 0 16px; line-height: 1.2; }
+h3 { color: var(--teal); font-size: 24px; margin: 0 0 8px; }
+p { margin: 0 0 12px; }
+ul, ol { margin: 0 0 12px; padding-left: 30px; }
+li { margin-bottom: 6px; }
+.small { font-size: 20px; }
+.muted { color: var(--muted); }
+.teal { color: var(--teal); font-weight: 600; }
+.navy { color: var(--navy); font-weight: 600; }
+.mono, code.inl {
+  font-family: Consolas, Monaco, "Courier New", monospace;
+  background: var(--code-bg); padding: 1px 6px; border-radius: 4px;
+  font-size: 0.92em;
+}
+
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 36px; flex: 1; min-height: 0; }
+.cols.w60 { grid-template-columns: 1.25fr 1fr; }
+.cols.w40 { grid-template-columns: 1fr 1.25fr; }
+.cols.w70 { grid-template-columns: 1.6fr 1fr; }
+.tight pre { font-size: 18px; line-height: 1.38; margin-bottom: 8px; }
+.tight p { margin-bottom: 6px; }
+.cols3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 24px; }
+.col { min-width: 0; }
+
+/* ===================== CODE ===================== */
+pre {
+  margin: 0 0 12px;
+  font-family: Consolas, Monaco, "Courier New", monospace;
+  font-size: 20px; line-height: 1.45;
+  white-space: pre; overflow: hidden;
+  border-radius: 6px;
+}
+pre.code {
+  background: var(--code-bg); color: var(--code-text);
+  border: 1px solid var(--line); border-left: 5px solid var(--teal);
+  padding: 10px 16px;
+}
+pre.code.bad  { border-left-color: var(--bad); }
+pre.code.good { border-left-color: var(--good); }
+pre.out {
+  background: var(--out-bg); color: var(--text);
+  border: 1px dashed var(--line); border-left: 5px solid var(--navy);
+  padding: 8px 16px;
+}
+pre.file {
+  position: relative; background: var(--out-bg); color: var(--text);
+  border: 1px solid var(--line); border-left: 5px solid var(--amber);
+  padding: 30px 16px 8px;
+}
+pre.file::before {
+  content: attr(data-name); position: absolute; top: 5px; left: 16px;
+  font-family: "Segoe UI", Arial, sans-serif; font-size: 14px; font-weight: 700;
+  letter-spacing: .04em; color: var(--amber);
+}
+.lbl {
+  font-size: 14px; font-weight: 700; letter-spacing: .06em;
+  text-transform: uppercase; color: var(--muted); margin: 0 0 4px;
+}
+.tk-kw { color: var(--tok-kw); font-weight: 600; }
+.tk-str { color: var(--tok-str); }
+.tk-num { color: var(--tok-num); }
+.tk-fn { color: var(--tok-fn); }
+.tk-com { color: var(--tok-com); font-style: italic; }
+
+/* ===================== BOXES ===================== */
+.note {
+  border-left: 5px solid var(--teal); background: var(--teal-soft);
+  padding: 10px 16px; border-radius: 4px; margin: 0 0 12px; font-size: 21px;
+}
+.warn {
+  border-left: 5px solid var(--amber); padding: 10px 16px; margin: 0 0 12px;
+  font-size: 21px; background: transparent; border-top: 1px solid var(--line);
+  border-right: 1px solid var(--line); border-bottom: 1px solid var(--line);
+  border-radius: 4px;
+}
+.tag-bad, .tag-good {
+  display: inline-block; font-weight: 700; font-size: 17px;
+  padding: 2px 10px; border-radius: 4px; margin-bottom: 4px;
+}
+.tag-bad { color: var(--bad); background: var(--bad-soft); }
+.tag-good { color: var(--good); background: var(--good-soft); }
+.why { font-size: 19px; margin: 0 0 10px; }
+
+table.t {
+  border-collapse: collapse; font-size: 20px; width: 100%;
+}
+table.t th, table.t td {
+  border: 1px solid var(--line); padding: 6px 12px; text-align: left;
+}
+table.t th { background: var(--teal-soft); color: var(--navy); }
+table.t td.c, table.t th.c { text-align: center; }
+table.t code { font-family: Consolas, Monaco, monospace; }
+
+/* ===================== Q & A ===================== */
+.qa { margin: 0 0 10px; }
+.reveal {
+  font: inherit; font-size: 16px; font-weight: 600;
+  color: var(--teal); background: transparent;
+  border: 1.5px solid var(--teal); border-radius: 4px;
+  padding: 3px 12px; cursor: pointer; margin: 0 0 6px;
+}
+.reveal:hover { background: var(--teal-soft); }
+.answer { visibility: hidden; }
+.answer.shown { visibility: visible; }
+.q { font-weight: 600; color: var(--navy); margin-bottom: 6px; }
+
+/* ===================== TITLE / SECTION ===================== */
+.title-body { justify-content: center; padding-left: 90px; }
+.title-body .sub { font-size: 30px; color: var(--teal); margin-bottom: 36px; }
+.title-body .meta { font-size: 24px; color: var(--muted); line-height: 1.6; }
+.title-rule { width: 120px; height: 5px; background: var(--teal); margin: 0 0 28px; }
+.section-body { justify-content: center; align-items: center; text-align: center; }
+
+/* ===================== DIAGRAMS ===================== */
+.anat {
+  font-family: Consolas, Monaco, monospace; font-size: 40px;
+  background: var(--code-bg); border: 1px solid var(--line);
+  border-left: 5px solid var(--teal); border-radius: 6px;
+  padding: 18px 28px; margin: 0 0 16px; line-height: 1.6;
+}
+.anat .a1 { color: var(--tok-kw); font-weight: 700; }
+.anat .a2 { color: var(--tok-num); font-weight: 700; }
+.anat .a3 { color: var(--tok-str); font-weight: 700; }
+.anat .a4 { color: var(--bad); font-weight: 700; }
+.anat .a5 { color: var(--tok-fn); font-weight: 700; }
+.anat .ind { background: var(--teal-soft); outline: 1px dashed var(--teal); }
+.legend { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 36px; font-size: 21px; }
+.legend b { font-family: Consolas, Monaco, monospace; }
+
+.boxes { display: flex; gap: 8px; margin: 6px 0 10px; flex-wrap: wrap; }
+.box {
+  min-width: 64px; text-align: center;
+  font-family: Consolas, Monaco, monospace; font-size: 22px;
+}
+.box .v {
+  border: 2px solid var(--navy); border-radius: 4px; padding: 6px 10px;
+  background: var(--slide-bg);
+}
+.box .i { font-size: 16px; color: var(--muted); margin-top: 3px; }
+.box.off .v { border-style: dashed; border-color: var(--line); color: var(--muted); text-decoration: line-through; }
+.box.hi .v { background: var(--teal-soft); border-color: var(--teal); }
+
+svg text { font-family: "Segoe UI", Arial, sans-serif; }
+.sv-box { fill: var(--slide-bg); stroke: var(--navy); stroke-width: 2; }
+.sv-dec { fill: var(--teal-soft); stroke: var(--teal); stroke-width: 2; }
+.sv-t { fill: var(--text); font-size: 19px; }
+.sv-m { fill: var(--muted); font-size: 16px; font-weight: 600; }
+.sv-line { stroke: var(--muted); stroke-width: 2; fill: none; }
+.sv-arrow { fill: var(--muted); }
+
+.ex-num {
+  display: inline-block; min-width: 38px; font-weight: 700; color: var(--teal);
+}
+.level {
+  display: inline-block; font-size: 16px; font-weight: 700; letter-spacing: .05em;
+  text-transform: uppercase; color: var(--teal); border: 1.5px solid var(--teal);
+  border-radius: 4px; padding: 1px 10px; margin-left: 12px; vertical-align: middle;
+}
+.ex { margin-bottom: 10px; }
+.ex p { margin: 0 0 6px; }
+
+/* ===================== CONTROLS ===================== */
+.controls {
+  position: fixed; left: 0; right: 0; bottom: 0; height: 56px;
+  background: var(--bar-bg); border-top: 1px solid var(--line);
+  display: flex; align-items: center; gap: 10px; padding: 0 16px;
+  font-size: 15px;
+}
+.controls button {
+  font: inherit; font-size: 15px; color: var(--navy);
+  background: transparent; border: 1px solid var(--line); border-radius: 4px;
+  padding: 6px 14px; cursor: pointer;
+}
+.controls button:hover { border-color: var(--teal); color: var(--teal); }
+.controls .counter { color: var(--muted); min-width: 64px; text-align: center; }
+.progress {
+  flex: 1; height: 6px; background: var(--line); border-radius: 3px; overflow: hidden;
+}
+.progress div { height: 100%; width: 0; background: var(--teal); }
+.spacer { width: 8px; }
+
+/* ===================== PRINT ===================== */
+@media print {
+  @page {
+    size: landscape;
+    margin: 0;
+  }
+  :root, html.dark {
+    --bg: #ffffff; --slide-bg: #ffffff; --text: #1f2933; --muted: #5b6875;
+    --navy: #1b365d; --teal: #0f7c74; --teal-soft: #e3f2f0; --line: #d5dbe1;
+    --code-bg: #f1f3f5; --code-text: #1f2933; --out-bg: #ffffff;
+    --bad: #b42318; --bad-soft: #fdecea; --good: #1a7f37; --good-soft: #e8f5ec;
+    --amber: #a15c00; --tok-kw: #7a2bb5; --tok-str: #a5481a; --tok-num: #0b6bcb;
+    --tok-fn: #0f7c74; --tok-com: #6b7785;
+  }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  html, body { height: auto; overflow: visible; background: #fff; }
+  .controls, .reveal { display: none !important; }
+  .answer { visibility: visible !important; }
+  .viewport { position: static; overflow: visible; }
+  .stage { position: static; transform: none !important; width: auto; height: auto; }
+  .slide {
+    display: flex !important; position: relative; inset: auto;
+    width: 1280px; height: 720px; zoom: 0.82;
+    margin: 0 auto; border: none; transform: translateY(120px);
+    break-inside: avoid; page-break-inside: avoid;
+    break-after: page; page-break-after: always;
+  }
+  .slide:last-child { break-after: auto; page-break-after: auto; }
+}
+</style>
+</head>
+<body>
+
+<div class="viewport" id="viewport">
+<div class="stage" id="stage">
+
+<!-- ============ 1. TITLE ============ -->
+<section class="slide">
+  <div class="s-body title-body">
+    <div class="muted" style="font-size:22px;margin-bottom:10px">CS126 – Introduction to Python</div>
+    <h1>Reading and Writing Files</h1>
+    <div class="sub">Saving data so it is still there tomorrow</div>
+    <div class="title-rule"></div>
+    <div class="meta">Dr. Fawaz Alazemi</div>
+  </div>
+</section>
+
+<!-- ============ 2. OBJECTIVES ============ -->
+<section class="slide">
+  <h2>Learning Objectives</h2>
+  <p>By the end of this lecture, you will be able to:</p>
+  <ol>
+    <li>Explain why programs need <b>files</b>, and what a <b>text file</b> is.</li>
+    <li>Open a file with <code class="inl">open()</code> and the <code class="inl">with</code> statement.</li>
+    <li>Choose the correct <b>mode</b>: <code class="inl">"r"</code> (read), <code class="inl">"w"</code> (write), <code class="inl">"a"</code> (append).</li>
+    <li>Read a file with <code class="inl">read()</code>, <code class="inl">readlines()</code>, and a <code class="inl">for</code> loop, using <code class="inl">strip()</code>.</li>
+    <li>Write text and numbers to a file with <code class="inl">write()</code> and <code class="inl">"\n"</code>.</li>
+    <li>Recognize common file errors and avoid them.</li>
+  </ol>
+</section>
+
+<!-- ============ 3. WHY FILES ============ -->
+<section class="slide">
+  <h2>Why Do We Need Files?</h2>
+  <div class="cols">
+    <div class="col">
+      <pre class="code" data-skip><code>marks = [85, 72, 90, 64]
+print("Saved!")</code></pre>
+      <ul class="small">
+        <li>Variables live in <b>RAM</b> (memory).</li>
+        <li>When the program ends, RAM is cleared — the list is <b>gone</b>.</li>
+        <li>Next time you run the program, you must type everything again.</li>
+      </ul>
+      <div class="warn small">The word "Saved!" above is not true. Nothing was stored. 🙂</div>
+    </div>
+    <div class="col">
+      <ul class="small">
+        <li>A <b>file</b> is stored on the <b>disk</b> (SSD). It stays there after the program ends — even after the computer is turned off.</li>
+        <li>Programs use files to <b>keep data</b>: student marks, high scores, receipts, settings, logs.</li>
+        <li>Programs also <b>read</b> data that someone else prepared, such as a list of courses.</li>
+      </ul>
+      <div class="note small">Remember from the computer basics lecture: <b>RAM</b> is temporary, <b>storage</b> is permanent. Writing to a file = moving data from RAM to storage.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 4. TEXT FILES ============ -->
+<section class="slide">
+  <h2>What Is a Text File?</h2>
+  <div class="cols">
+    <div class="col">
+      <p class="small">A <b>text file</b> holds plain characters, arranged in <b>lines</b>. You can open it in Notepad or any editor.</p>
+      <pre class="file" data-name="cities.txt" data-fixture>Kuwait City
+Riyadh
+Doha
+Muscat</pre>
+      <p class="small">How Python sees it — one long string:</p>
+      <pre class="out" style="font-size:18px">"Kuwait City\nRiyadh\nDoha\nMuscat\n"</pre>
+    </div>
+    <div class="col">
+      <ul class="small">
+        <li><code class="inl">\n</code> is the <b>newline character</b>. It marks the end of each line. You do not see it in an editor, but it is there.</li>
+        <li><code class="inl">cities.txt</code> is the <b>file name</b>; <code class="inl">.txt</code> is the <b>extension</b> (the type of file).</li>
+        <li>In this lecture, the text file is in the <b>same folder</b> as your <code class="inl">.py</code> program, so the name alone is enough.</li>
+      </ul>
+      <div class="note small">Files we will use in the examples: <code class="inl">cities.txt</code> (above) and <code class="inl">marks.txt</code> (four marks: 85, 72, 90, 64 — one per line).</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 5. THREE STEPS AND MODES ============ -->
+<section class="slide">
+  <h2>Three Steps: Open, Use, Close</h2>
+  <svg viewBox="0 0 1160 120" width="100%" height="120" role="img" aria-label="Open, read or write, close">
+    <defs><marker id="ah5" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="sv-arrow"/></marker></defs>
+    <rect x="40" y="20" width="300" height="80" rx="8" class="sv-box"/><text x="190" y="54" text-anchor="middle" class="sv-t" style="font-weight:600">1. Open</text><text x="190" y="80" text-anchor="middle" class="sv-m">choose the file and the mode</text>
+    <line x1="340" y1="60" x2="426" y2="60" class="sv-line" marker-end="url(#ah5)"/>
+    <rect x="430" y="20" width="300" height="80" rx="8" class="sv-dec"/><text x="580" y="54" text-anchor="middle" class="sv-t" style="font-weight:600">2. Read or write</text><text x="580" y="80" text-anchor="middle" class="sv-m">read(), write(), …</text>
+    <line x1="730" y1="60" x2="816" y2="60" class="sv-line" marker-end="url(#ah5)"/>
+    <rect x="820" y="20" width="300" height="80" rx="8" class="sv-box"/><text x="970" y="54" text-anchor="middle" class="sv-t" style="font-weight:600">3. Close</text><text x="970" y="80" text-anchor="middle" class="sv-m">save and release the file</text>
+  </svg>
+  <table class="t" style="font-size:20px;margin-top:10px">
+    <tr><th>Mode</th><th>Meaning</th><th>If the file does not exist</th><th>If the file exists</th></tr>
+    <tr><td><code>"r"</code></td><td><b>read</b> only</td><td>error: <b>FileNotFoundError</b></td><td>read from the start</td></tr>
+    <tr><td><code>"w"</code></td><td><b>write</b> (new content)</td><td>creates it</td><td><b>erases</b> everything first!</td></tr>
+    <tr><td><code>"a"</code></td><td><b>append</b> (add to the end)</td><td>creates it</td><td>keeps old content, adds after it</td></tr>
+  </table>
+</section>
+
+<!-- ============ 6. SYNTAX ============ -->
+<section class="slide">
+  <h2>Opening a File: The <code class="inl">with</code> Statement</h2>
+  <div class="anat" style="font-size:30px;line-height:1.5"><span class="a1">with</span> <span class="a5">open</span>(<span class="a3">"cities.txt"</span>, <span class="a2">"r"</span>) <span class="a1">as</span> <span class="a4">f</span>:<br>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="ind">text = f.read()</span><br>
+<span class="muted"># here the file is already closed</span></div>
+  <div class="legend">
+    <div><b class="teal">open( )</b> — built-in function that opens a file</div>
+    <div><b class="teal">"cities.txt"</b> — the file name (a string)</div>
+    <div><b class="teal">"r"</b> — the mode: <code>"r"</code>, <code>"w"</code>, or <code>"a"</code></div>
+    <div><b class="teal">as f</b> — <code>f</code> is the name we use for the open file</div>
+    <div><b class="teal">with … :</b> — closes the file <b>automatically</b> at the end of the block</div>
+    <div><b class="teal">indented block</b> — all work with <code>f</code> goes here</div>
+  </div>
+  <div class="note small" style="margin-top:12px">Without <code class="inl">with</code>, you must close the file yourself: <code class="inl">f = open("cities.txt", "r")</code> … <code class="inl">f.close()</code>. If you forget, written data may not be saved. <b>In this course we use <code class="inl">with</code>.</b></div>
+</section>
+
+<!-- ============ 7. READ ============ -->
+<section class="slide">
+  <h2>Reading the Whole File: <code class="inl">read()</code></h2>
+  <div class="cols">
+    <div class="col">
+      <div class="lbl">Code</div>
+      <pre class="code"><code>with open("cities.txt", "r") as f:
+    text = f.read()
+
+print(text)
+print(type(text), len(text))</code></pre>
+      <div class="lbl">Output</div>
+      <pre class="out">Kuwait City
+Riyadh
+Doha
+Muscat
+
+&lt;class 'str'&gt; 31</pre>
+    </div>
+    <div class="col">
+      <ul class="small">
+        <li><code class="inl">f.read()</code> returns the <b>whole file as one string</b>, including every <code class="inl">\n</code>.</li>
+        <li>The length, 31, counts the letters <b>and</b> the 4 newline characters.</li>
+        <li>The empty line in the output comes from the last <code class="inl">\n</code> in the file plus the newline that <code class="inl">print</code> adds.</li>
+        <li>After the <code class="inl">with</code> block, the file is closed — but <code class="inl">text</code> is a normal string that we can still use.</li>
+      </ul>
+      <div class="note small">Use <code class="inl">read()</code> when you want all the text at once, for example to count characters or search for a word.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 8. LINE BY LINE ============ -->
+<section class="slide">
+  <h2>Reading Line by Line with a <code class="inl">for</code> Loop</h2>
+  <div class="cols">
+    <div class="col">
+      <div class="lbl">Without strip()</div>
+      <pre class="code"><code>with open("cities.txt", "r") as f:
+    for line in f:
+        print(line)</code></pre>
+      <pre class="out">Kuwait City
+
+Riyadh
+
+Doha
+
+Muscat</pre>
+      <p class="small">Each <code class="inl">line</code> ends with <code class="inl">\n</code>, and <code class="inl">print</code> adds another one → empty lines.</p>
+    </div>
+    <div class="col">
+      <div class="lbl">With strip()</div>
+      <pre class="code"><code>with open("cities.txt", "r") as f:
+    for line in f:
+        city = line.strip()
+        print(city, len(city))</code></pre>
+      <pre class="out">Kuwait City 11
+Riyadh 6
+Doha 4
+Muscat 6</pre>
+      <ul class="small">
+        <li><code class="inl">line.strip()</code> removes spaces and <code class="inl">\n</code> from <b>both ends</b> of the string.</li>
+        <li>A <code class="inl">for</code> loop over a file gives <b>one line per round</b>.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 9. READLINES ============ -->
+<section class="slide">
+  <h2>Reading All Lines into a List: <code class="inl">readlines()</code></h2>
+  <div class="cols">
+    <div class="col">
+      <div class="lbl">Code</div>
+      <pre class="code"><code>with open("cities.txt", "r") as f:
+    lines = f.readlines()
+
+print(lines)
+print(len(lines))
+print(lines[0].strip())
+print(lines[-1].strip())</code></pre>
+      <div class="lbl">Output</div>
+      <pre class="out" style="white-space:pre-wrap">['Kuwait City\n', 'Riyadh\n', 'Doha\n', 'Muscat\n']
+4
+Kuwait City
+Muscat</pre>
+    </div>
+    <div class="col">
+      <ul class="small">
+        <li><code class="inl">readlines()</code> returns a <b>list of strings</b>, one item per line.</li>
+        <li>Each item still ends with <code class="inl">\n</code> — use <code class="inl">strip()</code> when you use it.</li>
+        <li>Now you can use list tools: <code class="inl">len</code>, indexing, slicing, <code class="inl">in</code>.</li>
+      </ul>
+      <table class="t" style="font-size:18px">
+        <tr><th>Method</th><th>Gives</th></tr>
+        <tr><td><code>f.read()</code></td><td>one string (the whole file)</td></tr>
+        <tr><td><code>f.readlines()</code></td><td>a list of lines</td></tr>
+        <tr><td><code>for line in f:</code></td><td>one line per round</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 10. QUESTION ============ -->
+<section class="slide">
+  <h2>What Will This Code Print?</h2>
+  <p class="small">Both questions use <code class="inl">cities.txt</code>: Kuwait City, Riyadh, Doha, Muscat (one per line).</p>
+  <div class="cols tight">
+    <div class="col">
+      <h3>Question 1</h3>
+      <pre class="code" data-skip><code>with open("cities.txt", "r") as f:
+    lines = f.readlines()
+print(lines[2].strip().upper())
+print(len(lines[2]))</code></pre>
+      <button class="reveal">Show Answer</button>
+      <div class="answer"><pre class="out">DOHA
+5</pre><p class="small"><code class="inl">lines[2]</code> is <code class="inl">"Doha\n"</code>: 4 letters + the newline = 5.</p></div>
+    </div>
+    <div class="col">
+      <h3>Question 2</h3>
+      <pre class="code" data-skip><code>count = 0
+with open("cities.txt", "r") as f:
+    for line in f:
+        if line[0] == "M":
+            count = count + 1
+print(count)</code></pre>
+      <button class="reveal">Show Answer</button>
+      <div class="answer"><pre class="out">1</pre><p class="small">Only "Muscat" starts with "M". <code class="inl">line[0]</code> is the first character of the line.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 11. READING NUMBERS ============ -->
+<section class="slide">
+  <h2>Reading Numbers from a File</h2>
+  <div class="cols">
+    <div class="col">
+      <pre class="file" data-name="marks.txt" data-fixture>85
+72
+90
+64</pre>
+      <div class="lbl">Code</div>
+      <pre class="code"><code>marks = []
+with open("marks.txt", "r") as f:
+    for line in f:
+        marks.append(int(line.strip()))
+
+print(marks)
+print("Average:", sum(marks) / len(marks))</code></pre>
+      <div class="lbl">Output</div>
+      <pre class="out">[85, 72, 90, 64]
+Average: 77.75</pre>
+    </div>
+    <div class="col">
+      <div class="warn small">Everything read from a file is a <b>string</b> — even <code class="inl">"85\n"</code>. Just like <code class="inl">input()</code>!</div>
+      <ol class="small">
+        <li><code class="inl">line</code> is <code class="inl">"85\n"</code>.</li>
+        <li><code class="inl">line.strip()</code> gives <code class="inl">"85"</code>.</li>
+        <li><code class="inl">int(...)</code> gives the number <code class="inl">85</code>.</li>
+        <li><code class="inl">append</code> adds it to the list.</li>
+      </ol>
+      <p class="small">Then we can calculate: (85 + 72 + 90 + 64) / 4 = 77.75.</p>
+      <p class="small muted">Use <code class="inl">float(...)</code> instead of <code class="inl">int(...)</code> for numbers with decimals.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 12. WRITE ============ -->
+<section class="slide">
+  <h2>Writing to a File: Mode <code class="inl">"w"</code> and <code class="inl">write()</code></h2>
+  <div class="cols">
+    <div class="col">
+      <div class="lbl">Code</div>
+      <pre class="code"><code>with open("hello.txt", "w") as f:
+    f.write("Hello, Kuwait!\n")
+    f.write("CS126 - Python\n")
+
+print("File written.")</code></pre>
+      <div class="lbl">Output</div>
+      <pre class="out">File written.</pre>
+      <div class="lbl">The file after the program</div>
+      <pre class="file" data-name="hello.txt">Hello, Kuwait!
+CS126 - Python</pre>
+    </div>
+    <div class="col">
+      <ul class="small">
+        <li>Mode <code class="inl">"w"</code> <b>creates</b> the file if it does not exist.</li>
+        <li><code class="inl">f.write(text)</code> writes the string into the file. Nothing appears on the screen.</li>
+        <li><code class="inl">write</code> does <b>not</b> add a newline. You must add <code class="inl">"\n"</code> yourself at the end of each line.</li>
+        <li>When the <code class="inl">with</code> block ends, the file is closed and saved.</li>
+      </ul>
+      <div class="note small">Open <code class="inl">hello.txt</code> in an editor (or read it in Python) to check what was written.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 13. WRITE NUMBERS ============ -->
+<section class="slide">
+  <h2><code class="inl">write()</code> Accepts Only Strings</h2>
+  <div class="cols w60">
+    <div class="col">
+      <span class="tag-bad">Incorrect</span>
+      <pre class="code bad" data-skip><code>total = 25
+with open("total.txt", "w") as f:
+    f.write(total)</code></pre>
+      <pre class="out" style="white-space:pre-wrap;font-size:17px">TypeError: write() argument must be str, not int</pre>
+      <span class="tag-good">Correct</span>
+      <pre class="code good"><code>total = 25
+price = 1.5
+with open("total.txt", "w") as f:
+    f.write(str(total) + "\n")
+    f.write("Price: " + str(price) + " KD\n")</code></pre>
+      <pre class="file" data-name="total.txt">25
+Price: 1.5 KD</pre>
+    </div>
+    <div class="col">
+      <ul class="small">
+        <li><code class="inl">print</code> accepts any type, but <code class="inl">write</code> needs a <b>string</b>.</li>
+        <li>Convert numbers with <code class="inl">str()</code>, and join the pieces with <code class="inl">+</code>.</li>
+        <li>Do not forget <code class="inl">"\n"</code> at the end.</li>
+      </ul>
+      <table class="t" style="font-size:18px">
+        <tr><th></th><th><code>print(...)</code></th><th><code>f.write(...)</code></th></tr>
+        <tr><td>Goes to</td><td>the screen</td><td>the file</td></tr>
+        <tr><td>Accepts</td><td>any values</td><td>one string</td></tr>
+        <tr><td>Adds newline</td><td>yes</td><td>no</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 14. W ERASES ============ -->
+<section class="slide">
+  <h2>Warning: Mode <code class="inl">"w"</code> Erases the File</h2>
+  <div class="cols">
+    <div class="col">
+      <div class="lbl">Code — the file is opened twice with "w"</div>
+      <pre class="code"><code>with open("scores.txt", "w") as f:
+    f.write("Ali 90\n")
+
+with open("scores.txt", "w") as f:
+    f.write("Sara 95\n")</code></pre>
+      <div class="lbl">The file after the program</div>
+      <pre class="file" data-name="scores.txt">Sara 95</pre>
+      <p class="small">"Ali 90" is <b>gone</b>. The second <code class="inl">open(..., "w")</code> erased the file before writing.</p>
+    </div>
+    <div class="col">
+      <div class="warn small"><code class="inl">"w"</code> starts with an <b>empty</b> file every time it is opened. Any old content is deleted immediately — even if you write nothing.</div>
+      <ul class="small">
+        <li>Use <code class="inl">"w"</code> when you want to <b>create</b> a file or <b>replace</b> it completely (for example, a new report).</li>
+        <li>Use <code class="inl">"a"</code> when you want to <b>keep</b> the old content and add to it (next slide).</li>
+        <li>Inside <b>one</b> <code class="inl">with</code> block, several <code class="inl">write</code> calls add text one after another — they do not erase each other.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 15. APPEND ============ -->
+<section class="slide">
+  <h2>Adding to the End: Mode <code class="inl">"a"</code></h2>
+  <div class="cols">
+    <div class="col">
+      <div class="lbl">notes.txt before</div>
+      <pre class="file" data-name="notes.txt" data-fixture>Buy milk</pre>
+      <div class="lbl">Code</div>
+      <pre class="code"><code>with open("notes.txt", "a") as f:
+    f.write("Study Python\n")
+    f.write("Call Ahmad\n")</code></pre>
+      <div class="lbl">notes.txt after</div>
+      <pre class="file" data-name="notes.txt">Buy milk
+Study Python
+Call Ahmad</pre>
+    </div>
+    <div class="col">
+      <ul class="small">
+        <li><code class="inl">"a"</code> (append) <b>keeps</b> everything already in the file.</li>
+        <li>New text is written at the <b>end</b>.</li>
+        <li>If the file does not exist, <code class="inl">"a"</code> creates it, just like <code class="inl">"w"</code>.</li>
+      </ul>
+      <div class="note small">Typical uses of append: a <b>log</b> of events, a <b>history</b> of purchases, adding a new student to a list. Each run of the program adds more lines.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 16. QUESTION MODES ============ -->
+<section class="slide">
+  <h2>Which Mode Should I Use?</h2>
+  <div class="qa"><div class="q">1. Show the list of courses saved in <code class="inl">courses.txt</code>.</div>
+    <button class="reveal">Show Answer</button>
+    <div class="answer small"><code class="inl">"r"</code> — we only read.</div></div>
+  <div class="qa"><div class="q">2. Save today's report, replacing yesterday's report.</div>
+    <button class="reveal">Show Answer</button>
+    <div class="answer small"><code class="inl">"w"</code> — the old content should be erased.</div></div>
+  <div class="qa"><div class="q">3. Every time a customer pays, add one line to <code class="inl">sales.txt</code>.</div>
+    <button class="reveal">Show Answer</button>
+    <div class="answer small"><code class="inl">"a"</code> — keep the old sales and add the new one at the end.</div></div>
+  <div class="qa"><div class="q">4. What happens with <code class="inl">open("old_marks.txt", "r")</code> if the file does not exist?</div>
+    <button class="reveal">Show Answer</button>
+    <div class="answer small">The program stops with <b>FileNotFoundError</b>. Only <code class="inl">"w"</code> and <code class="inl">"a"</code> create new files.</div></div>
+</section>
+
+<!-- ============ 17. WRITE LIST ============ -->
+<section class="slide">
+  <h2>Writing a List to a File, Then Reading It Back</h2>
+  <div class="cols">
+    <div class="col">
+      <div class="lbl">Code</div>
+      <pre class="code"><code>gcc = ["Kuwait", "Saudi Arabia", "UAE",
+       "Qatar", "Bahrain", "Oman"]
+
+with open("gcc.txt", "w") as f:
+    for country in gcc:
+        f.write(country + "\n")
+
+with open("gcc.txt", "r") as f:
+    lines = f.readlines()
+print("Countries saved:", len(lines))</code></pre>
+      <div class="lbl">Output</div>
+      <pre class="out">Countries saved: 6</pre>
+    </div>
+    <div class="col">
+      <div class="lbl">The file</div>
+      <pre class="file" data-name="gcc.txt">Kuwait
+Saudi Arabia
+UAE
+Qatar
+Bahrain
+Oman</pre>
+      <ul class="small">
+        <li>A <code class="inl">for</code> loop writes <b>one line per item</b>.</li>
+        <li><code class="inl">country + "\n"</code> puts each country on its own line.</li>
+        <li>Reading back confirms that 6 lines were saved.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 18. WRITE WITH INPUT ============ -->
+<section class="slide">
+  <h2>Saving What the User Types</h2>
+  <div class="cols tight">
+    <div class="col">
+      <div class="lbl">Code</div>
+      <pre class="code" data-input="Rice|Dates|Laban|done"><code>with open("shopping.txt", "w") as f:
+    while True:
+        item = input("Item (or done): ")
+        if item == "done":
+            break
+        f.write(item + "\n")
+
+with open("shopping.txt", "r") as f:
+    print("Your list:")
+    print(f.read())</code></pre>
+    </div>
+    <div class="col small">
+      <div class="lbl">Sample run</div>
+      <pre class="out">Item (or done): Rice
+Item (or done): Dates
+Item (or done): Laban
+Item (or done): done
+Your list:
+Rice
+Dates
+Laban</pre>
+      <pre class="file" data-name="shopping.txt">Rice
+Dates
+Laban</pre>
+      <ul>
+        <li>The file is opened <b>once</b> in <code class="inl">"w"</code> mode; each item goes on its own line.</li>
+        <li><code class="inl">done</code> is not written: <code class="inl">break</code> runs before <code class="inl">f.write</code>.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 19. FUNCTIONS AND FILES ============ -->
+<section class="slide">
+  <h2>Files Inside Functions</h2>
+  <div class="cols w60 tight">
+    <div class="col">
+      <div class="lbl">Code</div>
+      <pre class="code"><code>def save_list(filename, items):
+    with open(filename, "w") as f:
+        for item in items:
+            f.write(str(item) + "\n")
+
+def load_list(filename):
+    result = []
+    with open(filename, "r") as f:
+        for line in f:
+            result.append(line.strip())
+    return result
+
+mine = ["CS126", "MATH101", "ENG110"]
+save_list("courses.txt", mine)
+courses = load_list("courses.txt")
+print(courses)
+print("CS126" in courses)</code></pre>
+    </div>
+    <div class="col">
+      <div class="lbl">Output</div>
+      <pre class="out">['CS126', 'MATH101', 'ENG110']
+True</pre>
+      <ul class="small">
+        <li>The <b>file name</b> is a parameter, so the same functions work for any file.</li>
+        <li><code class="inl">save_list</code> is a void function: it writes a file.</li>
+        <li><code class="inl">load_list</code> <b>returns</b> a list of clean strings (no <code class="inl">\n</code>), ready to use.</li>
+        <li><code class="inl">str(item)</code> lets <code class="inl">save_list</code> work for numbers too.</li>
+      </ul>
+      <div class="note small">Note: <code class="inl">load_list</code> returns <b>strings</b>. For numbers, convert each item with <code class="inl">int()</code> or <code class="inl">float()</code>.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 20. QUICK REFERENCE ============ -->
+<section class="slide">
+  <h2>Quick Reference</h2>
+  <table class="t" style="font-size:19px">
+    <tr><th>Task</th><th>Code</th></tr>
+    <tr><td>Read the whole file</td><td><code>with open("a.txt", "r") as f:</code><br><code>&nbsp;&nbsp;&nbsp;&nbsp;text = f.read()</code></td></tr>
+    <tr><td>Read line by line</td><td><code>with open("a.txt", "r") as f:</code><br><code>&nbsp;&nbsp;&nbsp;&nbsp;for line in f:</code><br><code>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;line = line.strip()</code></td></tr>
+    <tr><td>Read all lines into a list</td><td><code>lines = f.readlines()</code></td></tr>
+    <tr><td>Write (replace the file)</td><td><code>with open("a.txt", "w") as f:</code><br><code>&nbsp;&nbsp;&nbsp;&nbsp;f.write("text\n")</code></td></tr>
+    <tr><td>Append (add to the end)</td><td><code>with open("a.txt", "a") as f:</code><br><code>&nbsp;&nbsp;&nbsp;&nbsp;f.write("more\n")</code></td></tr>
+    <tr><td>Write a number</td><td><code>f.write(str(25) + "\n")</code></td></tr>
+    <tr><td>Read a number</td><td><code>n = int(line.strip())</code></td></tr>
+  </table>
+</section>
+
+<!-- ============ 21. MISTAKES 1 ============ -->
+<section class="slide">
+  <h2>Common Mistakes (1): File Not Found and Missing <code class="inl">\n</code></h2>
+  <div class="cols tight">
+    <div class="col">
+      <span class="tag-bad">Incorrect</span>
+      <pre class="code bad" data-skip><code>with open("citys.txt", "r") as f:
+    print(f.read())</code></pre>
+      <pre class="out" style="white-space:pre-wrap;font-size:16px">FileNotFoundError: [Errno 2] No such file or directory: 'citys.txt'</pre>
+      <p class="why"><b>Why?</b> The name is misspelled — or the file is in a different folder from the program.</p>
+      <span class="tag-good">Correct</span>
+      <pre class="code good" data-skip><code>with open("cities.txt", "r") as f:
+    print(f.read())</code></pre>
+      <p class="small">Check the spelling and the extension, and keep the file next to your <code class="inl">.py</code> file.</p>
+    </div>
+    <div class="col">
+      <span class="tag-bad">Incorrect</span>
+      <pre class="code bad"><code>with open("days.txt", "w") as f:
+    f.write("Sunday")
+    f.write("Monday")</code></pre>
+      <pre class="file" data-name="days.txt">SundayMonday</pre>
+      <p class="why"><b>Why?</b> <code class="inl">write</code> does not add a newline, so everything ends up on one line.</p>
+      <span class="tag-good">Correct</span>
+      <pre class="code good"><code>with open("days.txt", "w") as f:
+    f.write("Sunday\n")
+    f.write("Monday\n")</code></pre>
+      <pre class="file" data-name="days.txt">Sunday
+Monday</pre>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 22. MISTAKES 2 ============ -->
+<section class="slide">
+  <h2>Common Mistakes (2): Forgetting <code class="inl">strip()</code></h2>
+  <div class="cols">
+    <div class="col">
+      <span class="tag-bad">Incorrect</span>
+      <pre class="code bad"><code>with open("cities.txt", "r") as f:
+    lines = f.readlines()
+
+print("Doha" in lines)</code></pre>
+      <pre class="out">False</pre>
+      <p class="why"><b>Why?</b> The list holds <code class="inl">"Doha\n"</code>, not <code class="inl">"Doha"</code>. The strings are different.</p>
+    </div>
+    <div class="col">
+      <span class="tag-good">Correct</span>
+      <pre class="code good"><code>cities = []
+with open("cities.txt", "r") as f:
+    for line in f:
+        cities.append(line.strip())
+
+print("Doha" in cities)</code></pre>
+      <pre class="out">True</pre>
+      <div class="note small">Good habit: <b>always</b> <code class="inl">strip()</code> each line before you compare it, print it, or convert it to a number.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 23. MISTAKES 3 ============ -->
+<section class="slide">
+  <h2>Common Mistakes (3): Wrong Mode and Closed File</h2>
+  <div class="cols tight">
+    <div class="col">
+      <span class="tag-bad">Incorrect</span>
+      <pre class="code bad"><code># Goal: add a new mark to marks.txt
+with open("marks.txt", "w") as f:
+    f.write("77\n")</code></pre>
+      <pre class="file" data-name="marks.txt">77</pre>
+      <p class="why"><b>Why?</b> <code class="inl">"w"</code> erased the four old marks.</p>
+      <span class="tag-good">Correct</span>
+      <pre class="code good"><code>with open("marks.txt", "a") as f:
+    f.write("77\n")</code></pre>
+      <pre class="file" data-name="marks.txt">85
+72
+90
+64
+77</pre>
+    </div>
+    <div class="col">
+      <span class="tag-bad">Incorrect</span>
+      <pre class="code bad" data-skip><code>with open("cities.txt", "r") as f:
+    first = f.readline()
+print(f.read())</code></pre>
+      <pre class="out" style="white-space:pre-wrap;font-size:16px">ValueError: I/O operation on closed file.</pre>
+      <p class="why"><b>Why?</b> <code class="inl">print(f.read())</code> is not indented, so it runs <b>after</b> the <code class="inl">with</code> block — the file is already closed.</p>
+      <p class="small">(<code class="inl">f.readline()</code> reads just <b>one</b> line.)</p>
+      <span class="tag-good">Correct</span>
+      <pre class="code good"><code>with open("cities.txt", "r") as f:
+    first = f.readline()
+    print(first.strip())</code></pre>
+      <pre class="out">Kuwait City</pre>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 24. WORKED EXAMPLE 1 ============ -->
+<section class="slide">
+  <h2>Worked Example 1: A Marks Report</h2>
+  <div class="cols w60 tight">
+    <div class="col">
+      <div class="lbl">Code</div>
+      <pre class="code"><code>marks = []
+with open("marks.txt", "r") as f:
+    for line in f:
+        marks.append(int(line.strip()))
+
+avg = sum(marks) / len(marks)
+
+with open("report.txt", "w") as f:
+    f.write("Students: " + str(len(marks)) + "\n")
+    f.write("Highest: " + str(max(marks)) + "\n")
+    f.write("Lowest: " + str(min(marks)) + "\n")
+    f.write("Average: " + str(avg) + "\n")
+
+print("Report saved.")</code></pre>
+      <div class="lbl">Output</div>
+      <pre class="out">Report saved.</pre>
+    </div>
+    <div class="col small">
+      <div class="lbl">report.txt</div>
+      <pre class="file" data-name="report.txt">Students: 4
+Highest: 90
+Lowest: 64
+Average: 77.75</pre>
+      <ol>
+        <li><b>Read:</b> each line of <code class="inl">marks.txt</code> becomes an <code class="inl">int</code> in a list.</li>
+        <li><b>Process:</b> calculate the average with <code class="inl">sum</code> and <code class="inl">len</code>.</li>
+        <li><b>Write:</b> numbers are converted with <code class="inl">str()</code>; each line ends with <code class="inl">"\n"</code>.</li>
+      </ol>
+      <p>Input → process → output, but the input and output are <b>files</b>.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 25. WORKED EXAMPLE 2 ============ -->
+<section class="slide">
+  <h2>Worked Example 2: A Visit Counter (Read, Then Write)</h2>
+  <div class="cols">
+    <div class="col">
+      <div class="lbl">counter.txt before</div>
+      <pre class="file" data-name="counter.txt" data-fixture>4</pre>
+      <div class="lbl">Code</div>
+      <pre class="code"><code>with open("counter.txt", "r") as f:
+    count = int(f.read().strip())
+
+count = count + 1
+print("Visit number", count)
+
+with open("counter.txt", "w") as f:
+    f.write(str(count) + "\n")</code></pre>
+      <div class="lbl">Output</div>
+      <pre class="out">Visit number 5</pre>
+    </div>
+    <div class="col">
+      <div class="lbl">counter.txt after</div>
+      <pre class="file" data-name="counter.txt">5</pre>
+      <ol class="small">
+        <li>Open in <code class="inl">"r"</code> mode and read the old number, 4.</li>
+        <li>Add 1 in memory: 5.</li>
+        <li>Open in <code class="inl">"w"</code> mode — the old 4 is erased — and write 5.</li>
+      </ol>
+      <div class="note small">Each time the program runs, the number goes up by one: 5, 6, 7, … The value <b>survives</b> between runs because it is stored in a file. This is how apps remember things such as a high score.</div>
+      
+    </div>
+  </div>
+</section>
+
+<!-- ============ 26. WORKED EXAMPLE 3 ============ -->
+<section class="slide">
+  <h2>Worked Example 3: Copying Only Some Lines</h2>
+  <div class="cols w60">
+    <div class="col">
+      <div class="lbl">Code</div>
+      <pre class="code"><code>count = 0
+with open("cities.txt", "r") as src:
+    with open("long_names.txt", "w") as dst:
+        for line in src:
+            city = line.strip()
+            if len(city) &gt; 5:
+                dst.write(city + "\n")
+                count = count + 1
+
+print(count, "cities copied")</code></pre>
+      <div class="lbl">Output</div>
+      <pre class="out">3 cities copied</pre>
+    </div>
+    <div class="col">
+      <pre class="file" data-name="long_names.txt">Kuwait City
+Riyadh
+Muscat</pre>
+      <ul class="small">
+        <li>Two files are open at the same time: <code class="inl">src</code> (source) for reading and <code class="inl">dst</code> (destination) for writing.</li>
+        <li>For each line: strip it, check the length, and write it only if the name has more than 5 letters.</li>
+        <li>"Doha" (4 letters) is not copied.</li>
+        <li>The original <code class="inl">cities.txt</code> is <b>not changed</b>.</li>
+      </ul>
+      <div class="note small">Read → check with <code class="inl">if</code> → write. This filter pattern is very common with files.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 27. THINK ABOUT IT ============ -->
+<section class="slide">
+  <h2>Think About It</h2>
+  <div class="qa"><div class="q">1. Why does <code class="inl">int(line.strip())</code> need the <code class="inl">int</code> part?</div>
+    <button class="reveal">Show Answer</button>
+    <div class="answer small">Everything read from a text file is a string. Without <code class="inl">int</code>, <code class="inl">"85" + "72"</code> would join the text instead of adding the numbers.</div></div>
+  <div class="qa"><div class="q">2. A program saves each new customer with mode <code class="inl">"w"</code>. After 10 customers, how many names are in the file?</div>
+    <button class="reveal">Show Answer</button>
+    <div class="answer small">Only one — the last customer. Each <code class="inl">open(..., "w")</code> erased the previous name. It should use <code class="inl">"a"</code>.</div></div>
+  <div class="qa"><div class="q">3. Why is <code class="inl">with</code> better than calling <code class="inl">close()</code> yourself?</div>
+    <button class="reveal">Show Answer</button>
+    <div class="answer small">It closes the file automatically, even if you forget — so the data is always saved and the file is released.</div></div>
+</section>
+
+<!-- ============ 28. REMEMBER ============ -->
+<section class="slide">
+  <h2>What You Should Remember</h2>
+  <ol>
+    <li>Files keep data <b>after</b> the program ends; variables do not.</li>
+    <li>Use <code class="inl">with open(name, mode) as f:</code> — the file closes automatically.</li>
+    <li>Modes: <code class="inl">"r"</code> read, <code class="inl">"w"</code> write (<b>erases first</b>), <code class="inl">"a"</code> append (adds to the end).</li>
+    <li>Read with <code class="inl">f.read()</code> (one string), <code class="inl">f.readlines()</code> (a list), or <code class="inl">for line in f:</code> (line by line).</li>
+    <li>Each line ends with <code class="inl">\n</code>: use <code class="inl">line.strip()</code>.</li>
+    <li>Everything read is a <b>string</b>: convert with <code class="inl">int()</code> / <code class="inl">float()</code>.</li>
+    <li><code class="inl">f.write()</code> needs a <b>string</b> and does not add <code class="inl">"\n"</code> — add it yourself.</li>
+  </ol>
+</section>
+
+<!-- ============ 29. EXERCISES L1 ============ -->
+<section class="slide">
+  <h2>Exercises <span class="level">Level 1 — Basic</span></h2>
+  <div class="cols tight">
+    <div class="col">
+      <div class="ex"><p><span class="ex-num">1.</span>Which mode (<code class="inl">"r"</code>, <code class="inl">"w"</code>, <code class="inl">"a"</code>) should you use to:</p>
+        <ol type="a" class="small" style="margin:0">
+          <li>show the students saved in a file?</li>
+          <li>start a new report, removing the old one?</li>
+          <li>add a new score to the end of a history file?</li>
+        </ol></div>
+      <div class="ex"><p><span class="ex-num">2.</span><code class="inl">colors.txt</code> contains <code class="inl">red</code>, <code class="inl">green</code>, <code class="inl">blue</code> (one per line). Predict the output.</p>
+        <pre class="code" data-skip><code>with open("colors.txt", "r") as f:
+    lines = f.readlines()
+print(len(lines))
+print(lines[1].strip())</code></pre></div>
+    </div>
+    <div class="col">
+      <div class="ex"><p><span class="ex-num">3.</span>What is in <code class="inl">a.txt</code> after this code runs?</p>
+        <pre class="code" data-skip><code>with open("a.txt", "w") as f:
+    f.write("One")
+    f.write("Two\n")
+    f.write("Three\n")</code></pre></div>
+      <div class="ex"><p><span class="ex-num">4.</span>Find and fix the error.</p>
+        <pre class="code bad" data-skip><code>age = 19
+with open("age.txt", "w") as f:
+    f.write(age)</code></pre></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 30. EXERCISES L2 ============ -->
+<section class="slide">
+  <h2>Exercises <span class="level">Level 2 — Apply</span></h2>
+  <div class="cols">
+    <div class="col">
+      <div class="ex"><p><span class="ex-num">5.</span>Write a program that writes the six GCC countries to <code class="inl">gcc.txt</code>, one per line, using a list and a loop.</p></div>
+      <div class="ex"><p><span class="ex-num">6.</span>Read <code class="inl">gcc.txt</code> and print each country with its line number:<br><code class="inl">1. Kuwait</code>, <code class="inl">2. Saudi Arabia</code>, …</p></div>
+    </div>
+    <div class="col">
+      <div class="ex"><p><span class="ex-num">7.</span>Read the numbers in <code class="inl">marks.txt</code> (85, 72, 90, 64) and print how many are <b>80 or more</b>.</p></div>
+      <div class="ex"><p><span class="ex-num">8.</span>Ask the user for a note with <code class="inl">input()</code>, <b>append</b> it to <code class="inl">notes.txt</code>, then print the whole file. (<code class="inl">notes.txt</code> starts with the line <code class="inl">Buy milk</code>.)</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 31. EXERCISES L3 ============ -->
+<section class="slide">
+  <h2>Exercises <span class="level">Level 3 — Challenge</span></h2>
+  <div class="cols">
+    <div class="col">
+      <div class="ex"><p><span class="ex-num">9.</span>Write a function <code class="inl">count_lines(filename)</code> that returns the number of lines in a file. Test it with <code class="inl">cities.txt</code>.</p></div>
+      <div class="ex"><p><span class="ex-num">10.</span>Read <code class="inl">cities.txt</code> and write the same cities in CAPITAL letters to <code class="inl">cities_upper.txt</code>.</p></div>
+    </div>
+    <div class="col">
+      <div class="ex"><p><span class="ex-num">11.</span>Write a function <code class="inl">in_file(filename, word)</code> that returns <code class="inl">True</code> if any line of the file (after <code class="inl">strip()</code>) equals <code class="inl">word</code>, and <code class="inl">False</code> otherwise. Test with "Doha" and "Abha".</p></div>
+      <div class="ex"><p><span class="ex-num">12.</span>Read <code class="inl">marks.txt</code> and write <code class="inl">results.txt</code> with one line per mark, such as <code class="inl">85 Pass</code> or <code class="inl">64 Fail</code> (pass = 70 or more), and a last line <code class="inl">Average: …</code>.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 32. SOLUTIONS DIVIDER ============ -->
+<section class="slide">
+  <div class="s-body section-body" style="padding:0">
+    <div class="title-rule" style="margin:0 auto 24px"></div>
+    <h1>Exercise Solutions</h1>
+    <p class="muted" style="font-size:26px">Try every exercise first. Then compare your answers.</p>
+  </div>
+</section>
+
+<!-- ============ 33. SOLUTIONS 1-4 ============ -->
+<section class="slide">
+  <h2>Solutions 1 – 4 <span class="level">Level 1</span></h2>
+  <div class="cols">
+    <div class="col">
+      <p><span class="ex-num">1.</span></p>
+      <ol type="a" class="small">
+        <li><code class="inl">"r"</code> — only reading.</li>
+        <li><code class="inl">"w"</code> — erase and write new content.</li>
+        <li><code class="inl">"a"</code> — keep the old scores, add at the end.</li>
+      </ol>
+      <p><span class="ex-num">2.</span></p>
+      <pre class="out">3
+green</pre>
+      <p class="small">Three lines; index 1 is the <b>second</b> line.</p>
+    </div>
+    <div class="col">
+      <p><span class="ex-num">3.</span></p>
+      <pre class="file" data-name="a.txt">OneTwo
+Three</pre>
+      <p class="small">"One" has no <code class="inl">"\n"</code>, so "Two" continues on the same line.</p>
+      <p><span class="ex-num">4.</span><code class="inl">write</code> needs a string. Convert the number and add a newline:</p>
+      <pre class="code"><code>age = 19
+with open("age.txt", "w") as f:
+    f.write(str(age) + "\n")</code></pre>
+      <pre class="file" data-name="age.txt">19</pre>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 34. SOLUTIONS 5-6 ============ -->
+<section class="slide">
+  <h2>Solutions 5 – 6 <span class="level">Level 2</span></h2>
+  <div class="cols tight">
+    <div class="col">
+      <p><span class="ex-num">5.</span></p>
+      <pre class="code"><code>gcc = ["Kuwait", "Saudi Arabia", "UAE",
+       "Qatar", "Bahrain", "Oman"]
+with open("gcc.txt", "w") as f:
+    for country in gcc:
+        f.write(country + "\n")</code></pre>
+      <pre class="file" data-name="gcc.txt">Kuwait
+Saudi Arabia
+UAE
+Qatar
+Bahrain
+Oman</pre>
+    </div>
+    <div class="col">
+      <p><span class="ex-num">6.</span></p>
+      <pre class="code"><code>number = 1
+with open("gcc.txt", "r") as f:
+    for line in f:
+        print(str(number) + ".", line.strip())
+        number = number + 1</code></pre>
+      <pre class="out">1. Kuwait
+2. Saudi Arabia
+3. UAE
+4. Qatar
+5. Bahrain
+6. Oman</pre>
+      <p class="small">A counter variable gives each line its number.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 35. SOLUTIONS 7-8 ============ -->
+<section class="slide">
+  <h2>Solutions 7 – 8 <span class="level">Level 2</span></h2>
+  <div class="cols">
+    <div class="col">
+      <p><span class="ex-num">7.</span></p>
+      <pre class="code"><code>count = 0
+with open("marks.txt", "r") as f:
+    for line in f:
+        if int(line.strip()) &gt;= 80:
+            count = count + 1
+print("80 or more:", count)</code></pre>
+      <pre class="out">80 or more: 2</pre>
+      <p class="small">85 and 90. Without <code class="inl">int</code>, the comparison would compare a string with a number and cause an error.</p>
+    </div>
+    <div class="col">
+      <p><span class="ex-num">8.</span></p>
+      <pre class="code" data-input="Study Python"><code>note = input("New note: ")
+with open("notes.txt", "a") as f:
+    f.write(note + "\n")
+
+with open("notes.txt", "r") as f:
+    print(f.read())</code></pre>
+      <pre class="out">New note: Study Python
+Buy milk
+Study Python</pre>
+      <pre class="file" data-name="notes.txt">Buy milk
+Study Python</pre>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 36. SOLUTIONS 9-10 ============ -->
+<section class="slide">
+  <h2>Solutions 9 – 10 <span class="level">Level 3</span></h2>
+  <div class="cols w40 tight">
+    <div class="col">
+      <p><span class="ex-num">9.</span></p>
+      <pre class="code"><code>def count_lines(filename):
+    with open(filename, "r") as f:
+        lines = f.readlines()
+    return len(lines)
+
+print(count_lines("cities.txt"))</code></pre>
+      <pre class="out">4</pre>
+      <p class="small">The <code class="inl">return</code> is after the <code class="inl">with</code> block: the list <code class="inl">lines</code> can still be used after the file is closed.</p>
+    </div>
+    <div class="col">
+      <p><span class="ex-num">10.</span></p>
+      <pre class="code"><code>with open("cities.txt", "r") as src:
+    with open("cities_upper.txt", "w") as dst:
+        for line in src:
+            dst.write(line.strip().upper() + "\n")</code></pre>
+      <pre class="file" data-name="cities_upper.txt">KUWAIT CITY
+RIYADH
+DOHA
+MUSCAT</pre>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 37. SOLUTIONS 11-12 ============ -->
+<section class="slide">
+  <h2>Solutions 11 – 12 <span class="level">Level 3</span></h2>
+  <div class="cols tight">
+    <div class="col">
+      <p><span class="ex-num">11.</span></p>
+      <pre class="code"><code>def in_file(filename, word):
+    with open(filename, "r") as f:
+        for line in f:
+            if line.strip() == word:
+                return True
+    return False
+
+print(in_file("cities.txt", "Doha"))
+print(in_file("cities.txt", "Abha"))</code></pre>
+      <pre class="out">True
+False</pre>
+    </div>
+    <div class="col">
+      <p><span class="ex-num">12.</span></p>
+      <pre class="code"><code>marks = []
+with open("marks.txt", "r") as f:
+    for line in f:
+        marks.append(int(line.strip()))
+with open("results.txt", "w") as f:
+    for m in marks:
+        if m &gt;= 70:
+            f.write(str(m) + " Pass\n")
+        else:
+            f.write(str(m) + " Fail\n")
+    avg = sum(marks) / len(marks)
+    f.write("Average: " + str(avg) + "\n")</code></pre>
+      <pre class="file" data-name="results.txt">85 Pass
+72 Pass
+90 Pass
+64 Fail
+Average: 77.75</pre>
+    </div>
+  </div>
+</section>
+
+</div>
+</div>
+
+<div class="controls" id="controls">
+  <button id="btnPrev" title="Previous (Left Arrow)">◀ Previous</button>
+  <span class="counter" id="counter">1 / 1</span>
+  <button id="btnNext" title="Next (Right Arrow)">Next ▶</button>
+  <div class="spacer"></div>
+  <div class="progress" aria-hidden="true"><div id="bar"></div></div>
+  <div class="spacer"></div>
+  <button id="btnFull">Full Screen</button>
+  <button id="btnTheme">Dark Mode</button>
+  <button id="btnPdf">Export PDF</button>
+</div>
+
+<script>
+(function () {
+  var COURSE = "CS126 – Introduction to Python";
+  var TOPIC = "Reading and Writing Files";
+
+  /* ---------- Theme (restore before anything paints) ---------- */
+  var root = document.documentElement;
+  try { if (localStorage.getItem("cs126-theme") === "dark") root.classList.add("dark"); } catch (e) {}
+
+  /* ---------- Build slide chrome ---------- */
+  var slides = Array.prototype.slice.call(document.querySelectorAll(".slide"));
+  var N = slides.length;
+  slides.forEach(function (s, i) {
+    if (!s.querySelector(".s-body")) {
+      var body = document.createElement("div");
+      body.className = "s-body";
+      while (s.firstChild) body.appendChild(s.firstChild);
+      s.appendChild(body);
+    }
+    var head = document.createElement("div");
+    head.className = "s-head";
+    head.innerHTML = '<span class="course">' + COURSE + '</span><span>' + TOPIC + '</span>';
+    var foot = document.createElement("div");
+    foot.className = "s-foot";
+    foot.innerHTML = '<span>Dr. Fawaz Alazemi</span><span>Slide ' + (i + 1) + ' of ' + N + '</span>';
+    s.insertBefore(head, s.firstChild);
+    s.appendChild(foot);
+  });
+
+  /* ---------- Python syntax highlighting (no libraries) ---------- */
+  var KW = "for|in|if|elif|else|and|or|not|True|False|None|while|def|return|import|break|continue|with|as";
+  var FN = "print|range|len|list|str|int|float|sum|max|min|round|append|input|type|tuple|open";
+  var re = new RegExp(
+    "(#[^\\n]*)|(\"(?:[^\"\\\\\\n]|\\\\.)*\"|'(?:[^'\\\\\\n]|\\\\.)*')|\\b(" + KW + ")\\b|\\b(" + FN + ")(?=\\()|\\b(\\d+(?:\\.\\d+)?)\\b",
+    "g");
+  function esc(t) { return t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+  document.querySelectorAll("pre.code code").forEach(function (el) {
+    var src = el.textContent, out = "", last = 0, m;
+    re.lastIndex = 0;
+    while ((m = re.exec(src)) !== null) {
+      out += esc(src.slice(last, m.index));
+      var cls = m[1] ? "tk-com" : m[2] ? "tk-str" : m[3] ? "tk-kw" : m[4] ? "tk-fn" : "tk-num";
+      out += '<span class="' + cls + '">' + esc(m[0]) + "</span>";
+      last = re.lastIndex;
+    }
+    out += esc(src.slice(last));
+    el.innerHTML = out;
+  });
+
+  /* ---------- Show Answer buttons ---------- */
+  document.querySelectorAll(".reveal").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var a = b.nextElementSibling;
+      var shown = a.classList.toggle("shown");
+      b.textContent = shown ? "Hide Answer" : "Show Answer";
+      b.blur();
+    });
+  });
+
+  /* ---------- Navigation ---------- */
+  var cur = 0;
+  var counter = document.getElementById("counter");
+  var bar = document.getElementById("bar");
+  function go(n) {
+    cur = Math.max(0, Math.min(N - 1, n));
+    slides.forEach(function (s, i) { s.classList.toggle("active", i === cur); });
+    counter.textContent = (cur + 1) + " / " + N;
+    bar.style.width = ((cur + 1) / N * 100) + "%";
+    try { history.replaceState(null, "", "#" + (cur + 1)); } catch (e) {}
+  }
+  document.addEventListener("keydown", function (e) {
+    var k = e.key;
+    if (k === "ArrowRight" || k === " " || k === "Spacebar" || k === "PageDown") { e.preventDefault(); go(cur + 1); }
+    else if (k === "ArrowLeft" || k === "PageUp") { e.preventDefault(); go(cur - 1); }
+    else if (k === "Home") { e.preventDefault(); go(0); }
+    else if (k === "End") { e.preventDefault(); go(N - 1); }
+  });
+  function btn(id, fn) {
+    var b = document.getElementById(id);
+    b.addEventListener("click", function () { fn(); b.blur(); });
+    return b;
+  }
+  btn("btnPrev", function () { go(cur - 1); });
+  btn("btnNext", function () { go(cur + 1); });
+
+  /* ---------- Full screen ---------- */
+  var fullBtn = btn("btnFull", function () {
+    var d = document;
+    if (d.fullscreenElement || d.webkitFullscreenElement) {
+      (d.exitFullscreen || d.webkitExitFullscreen).call(d);
+    } else {
+      var el = d.documentElement;
+      var req = el.requestFullscreen || el.webkitRequestFullscreen;
+      if (req) req.call(el);
+    }
+  });
+  function onFs() {
+    var on = !!(document.fullscreenElement || document.webkitFullscreenElement);
+    fullBtn.textContent = on ? "Exit Full Screen" : "Full Screen";
+    fit();
+  }
+  document.addEventListener("fullscreenchange", onFs);
+  document.addEventListener("webkitfullscreenchange", onFs);
+
+  /* ---------- Dark / light ---------- */
+  var themeBtn = btn("btnTheme", function () {
+    var dark = root.classList.toggle("dark");
+    try { localStorage.setItem("cs126-theme", dark ? "dark" : "light"); } catch (e) {}
+    themeLabel();
+  });
+  function themeLabel() { themeBtn.textContent = root.classList.contains("dark") ? "Light Mode" : "Dark Mode"; }
+  themeLabel();
+
+  /* ---------- Export PDF ---------- */
+  btn("btnPdf", function () { window.print(); });
+
+  /* ---------- Scale the 1280x720 canvas to fit ---------- */
+  var stage = document.getElementById("stage");
+  var vp = document.getElementById("viewport");
+  function fit() {
+    var w = vp.clientWidth, h = vp.clientHeight;
+    var s = Math.min(w / 1280, h / 720) * 0.98;
+    stage.style.transform = "translate(-50%, -50%) scale(" + s + ")";
+  }
+  window.addEventListener("resize", fit);
+  fit();
+
+  var start = parseInt((location.hash || "").replace("#", ""), 10);
+  go(isNaN(start) ? 0 : start - 1);
+})();
+</script>
+</body>
+</html>
